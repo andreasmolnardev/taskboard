@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownWideNarrow, Filter, Kanban, List, MoreHorizontal, Plus } from 'lucide-react';
+import { ArrowDownWideNarrow, ChevronDown, ChevronRight, Filter, Kanban, List, MoreHorizontal, Plus } from 'lucide-react';
 import { entries, getActiveContainers, lists, type Entry, type EntryContainer } from '../../data';
 import { EntryRow } from '../entry-row';
 import { renderLayout } from '../../lib/slopstack';
@@ -21,6 +21,7 @@ export function ListsTab({
   const [selected, setSelected] = useState('');
   const [projectView, setProjectView] = useState<'list' | 'board'>('list');
   const [projectMetaOpen, setProjectMetaOpen] = useState(false);
+  const [completedOpen, setCompletedOpen] = useState(false);
   const [query, setQuery] = useState<ResourceQuery>({ sort: taskResource.query?.defaultSort });
   const [filterDraft, setFilterDraft] = useState('');
   useEffect(() => {
@@ -94,6 +95,9 @@ export function ListsTab({
       return a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '');
     });
   const boardTasks = filteredEntries.filter((entry) => entry.type === 'task');
+  const completedEntries = filteredEntries.filter((entry) => Boolean(entry.done));
+  const activeEntries = filteredEntries.filter((entry) => !entry.done);
+  const showCompleted = completedOpen || query.filters?.status === 'COMPLETED';
   const master = (
     <div className="list-picker">
       {taskLists.length > 0 && <button className={`list-picker-item ${!selected ? 'active' : ''}`} onClick={() => setSelected('')}><i style={{ background: 'var(--primary)' }} /><span><strong>All lists</strong><small>Show every task</small></span><em>{entries.length}</em></button>}
@@ -283,10 +287,35 @@ export function ListsTab({
       ) : filteredEntries.length === 0 ? (
         <p className="upcoming-empty">No tasks match this view.</p>
       ) : (
-        <div className="list-entries">
-          {filteredEntries.map((entry) => (
-            <EntryRow entry={entry} key={entry.id} onEdit={onEdit} onChanged={onChanged} />
-          ))}
+        <div className="list-entries-stack">
+          {completedEntries.length > 0 && (
+            <div className="completed-section">
+              <button
+                type="button"
+                className="completed-toggle"
+                aria-expanded={showCompleted}
+                onClick={() => setCompletedOpen((open) => !open)}
+              >
+                {showCompleted ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                <span>Completed</span>
+                <em>{completedEntries.length}</em>
+              </button>
+              {showCompleted && (
+                <div className="list-entries completed-entries">
+                  {completedEntries.map((entry) => (
+                    <EntryRow entry={entry} key={entry.id} onEdit={onEdit} onChanged={onChanged} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {activeEntries.length > 0 && (
+            <div className="list-entries">
+              {activeEntries.map((entry) => (
+                <EntryRow entry={entry} key={entry.id} onEdit={onEdit} onChanged={onChanged} />
+              ))}
+            </div>
+          )}
         </div>
       )}
     </section>

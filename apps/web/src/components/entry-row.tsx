@@ -1,5 +1,5 @@
-import { offlineCollection, offlineRecurrence } from '../offline';
-import { CalendarDays, Check, MoreHorizontal, Trash2 } from 'lucide-react';
+import { offlineCollection } from '../offline';
+import { CalendarDays, Check, MoreHorizontal } from 'lucide-react';
 import type { Entry } from '../data';
 import { useState } from 'react';
 import { MarkdownContent } from './markdown';
@@ -31,33 +31,6 @@ export function EntryRow({
       onChanged?.();
     } catch {
       setError('Could not update this entry.');
-    } finally {
-      setBusy(false);
-    }
-  };
-  const remove = async () => {
-    if (busy) return;
-    const occurrence = Boolean(entry.masterId);
-    if (
-      !window.confirm(
-        occurrence
-          ? `Delete only this occurrence of “${entry.title}”?`
-          : `Delete “${entry.title}”?`,
-      )
-    )
-      return;
-    setBusy(true);
-    setError('');
-    try {
-      if (occurrence) {
-        const recurrenceId = String(entry.fields?.recurrence_id);
-        await offlineRecurrence(entry.masterId!, 'cancel', recurrenceId);
-      } else {
-        await offlineCollection(collection).delete(entry.id);
-      }
-      onChanged?.();
-    } catch {
-      setError(occurrence ? 'Could not delete this occurrence.' : 'Could not delete this entry.');
     } finally {
       setBusy(false);
     }
@@ -121,13 +94,6 @@ export function EntryRow({
         onClick={() => onEdit?.(entry)}
       >
         <MoreHorizontal size={18} />
-      </button>
-      <button
-        className="icon-button row-delete"
-        aria-label={`Delete ${entry.title}`}
-        onClick={() => void remove()}
-      >
-        <Trash2 size={17} />
       </button>
     </article>
   );

@@ -124,13 +124,26 @@ export function ListsTab({
           </span>
           <p>{current.description}</p>
         </div>
-        <details className="list-options">
-          <summary className="icon-button" aria-label="List options"><MoreHorizontal size={19} /></summary>
-          <div className="list-options-menu">
-            {!current.isProject && selected && <button type="button" onClick={() => void updateProject({ is_project: true })}>Make project</button>}
-            {current.isProject && selected && <button type="button" onClick={() => void updateProject({ is_project: false })}>Turn off project mode</button>}
-          </div>
-        </details>
+        <div className="selected-list-header-actions">
+          <details className="list-query-popover">
+            <summary className="icon-button" aria-label="Sort tasks"><ArrowDownWideNarrow size={17} /></summary>
+            <label>Sort tasks<select aria-label="Sort tasks" value={query.sort ?? taskResource.query?.defaultSort ?? ''} onChange={(event) => setQuery({ ...query, sort: event.target.value })}>{(taskResource.query?.sortOptions ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+          </details>
+          <details className="list-query-popover">
+            <summary className="icon-button" aria-label="Filter tasks"><Filter size={17} /></summary>
+            <div className="list-filter-form">
+              <label>Status<select aria-label="Filter task status" value={filterDraft} onChange={(event) => setFilterDraft(event.target.value)}><option value="">All tasks</option><option value="NEEDS-ACTION">To do</option><option value="IN-PROCESS">In progress</option><option value="COMPLETED">Completed</option></select></label>
+              <button type="button" onClick={(event) => { setQuery({ ...query, filters: filterDraft ? { status: filterDraft } : {} }); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Apply</button>
+            </div>
+          </details>
+          <details className="list-options">
+            <summary className="icon-button" aria-label="List options"><MoreHorizontal size={19} /></summary>
+            <div className="list-options-menu">
+              {!current.isProject && selected && <button type="button" onClick={() => void updateProject({ is_project: true })}>Make project</button>}
+              {current.isProject && selected && <button type="button" onClick={() => void updateProject({ is_project: false })}>Turn off project mode</button>}
+            </div>
+          </details>
+        </div>
       </div>
       {current.isProject && (
         <section className="project-overview" aria-label="Project overview">
@@ -199,19 +212,6 @@ export function ListsTab({
           )}
         </section>
       )}
-      <div className="list-query-actions">
-        <details className="list-query-popover">
-          <summary className="icon-button" aria-label="Sort tasks"><ArrowDownWideNarrow size={17} /></summary>
-          <label>Sort tasks<select aria-label="Sort tasks" value={query.sort ?? taskResource.query?.defaultSort ?? ''} onChange={(event) => setQuery({ ...query, sort: event.target.value })}>{(taskResource.query?.sortOptions ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-        </details>
-        <details className="list-query-popover">
-          <summary className="icon-button" aria-label="Filter tasks"><Filter size={17} /></summary>
-          <div className="list-filter-form">
-            <label>Status<select aria-label="Filter task status" value={filterDraft} onChange={(event) => setFilterDraft(event.target.value)}><option value="">All tasks</option><option value="NEEDS-ACTION">To do</option><option value="IN-PROCESS">In progress</option><option value="COMPLETED">Completed</option></select></label>
-            <button type="button" onClick={(event) => { setQuery({ ...query, filters: filterDraft ? { status: filterDraft } : {} }); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Apply</button>
-          </div>
-        </details>
-      </div>
       {current.isProject && (
         <div className="project-view-toggle" role="group" aria-label="Project task view">
           <button

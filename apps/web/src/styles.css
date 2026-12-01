@@ -1160,6 +1160,11 @@ h3 {
 .entry-row:first-child {
   border-top: 0;
 }
+.selected-list-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .entry-time {
   width: 68px;
   color: var(--muted);

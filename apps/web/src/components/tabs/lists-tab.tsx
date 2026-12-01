@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { ArrowDownWideNarrow, Filter, Kanban, List, MoreHorizontal, Plus } from 'lucide-react';
 import { entries, getActiveContainers, lists, type Entry, type EntryContainer } from '../../data';
 import { EntryRow } from '../entry-row';
-import { ResourceDataView } from '../patterns/resource-data-view';
 import { renderLayout } from '../../lib/slopstack';
 import type { ResourceQuery } from '../../lib/slopstack/resource-client';
 import { taskResource } from '../../resources/taskboard';
@@ -281,15 +280,14 @@ export function ListsTab({
             </section>
           ))}
         </div>
+      ) : filteredEntries.length === 0 ? (
+        <p className="upcoming-empty">No tasks match this view.</p>
       ) : (
-        <ResourceDataView
-          rows={filteredEntries}
-          columns={[{ id: 'title', header: 'Task', cell: (entry) => entry.title }]}
-          getRowKey={(entry) => entry.id}
-          mode="list"
-          emptyMessage="No tasks match this view."
-          renderItem={(entry) => <EntryRow entry={entry} onEdit={onEdit} onChanged={onChanged} />}
-        />
+        <div className="list-entries">
+          {filteredEntries.map((entry) => (
+            <EntryRow entry={entry} key={entry.id} onEdit={onEdit} onChanged={onChanged} />
+          ))}
+        </div>
       )}
     </section>
   );

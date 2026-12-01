@@ -21,6 +21,7 @@ export function ListsTab({
   const taskLists = getActiveContainers(lists).filter((list) => list.kind === 'list');
   const [selected, setSelected] = useState('');
   const [projectView, setProjectView] = useState<'list' | 'board'>('list');
+  const [projectMetaOpen, setProjectMetaOpen] = useState(false);
   const [query, setQuery] = useState<ResourceQuery>({ sort: taskResource.query?.defaultSort });
   const [filterDraft, setFilterDraft] = useState('');
   useEffect(() => {
@@ -133,56 +134,69 @@ export function ListsTab({
       </div>
       {current.isProject && (
         <section className="project-overview" aria-label="Project overview">
-          <div className="project-overview-header">
-            <strong>Project</strong>
-            <button type="button" onClick={() => void updateProject({ is_project: false })}>
-              Turn off project mode
+          <div className="project-summary-bar">
+            <div className="project-summary-meta">
+              <span className="project-status-badge">{current.projectStatus ?? 'active'}</span>
+              <span>
+                {completedTasks}/{projectTasks.length} done ({projectProgress}%)
+              </span>
+              {current.targetDate && <span>Target {current.targetDate}</span>}
+              <span>
+                {upcomingDeadlines} upcoming · {overdueTasks} overdue
+              </span>
+              {current.homeUrl && (
+                <a href={current.homeUrl} target="_blank" rel="noreferrer">
+                  Project home
+                </a>
+              )}
+            </div>
+            <button
+              type="button"
+              className="project-summary-edit"
+              aria-expanded={projectMetaOpen}
+              onClick={() => setProjectMetaOpen((open) => !open)}
+            >
+              {projectMetaOpen ? 'Done' : 'Edit details'}
             </button>
-            <label>
-              Status
-              <select
-                aria-label="Project status"
-                value={current.projectStatus ?? 'active'}
-                onChange={(event) => void updateProject({ project_status: event.target.value })}
-              >
-                <option value="active">Active</option>
-                <option value="paused">Paused</option>
-                <option value="completed">Completed</option>
-              </select>
-            </label>
           </div>
-          <label>
-            Project home
-            <input
-              aria-label="Project home URL"
-              type="url"
-              defaultValue={current.homeUrl ?? ''}
-              placeholder="https://"
-              onBlur={(event) => {
-                if (event.target.value !== (current.homeUrl ?? ''))
-                  void updateProject({ home_url: event.target.value });
-              }}
-            />
-          </label>
-          {current.homeUrl && (
-            <a href={current.homeUrl} target="_blank" rel="noreferrer">
-              Open project home
-            </a>
+          {projectMetaOpen && (
+            <div className="project-overview-fields">
+              <label>
+                Status
+                <select
+                  aria-label="Project status"
+                  value={current.projectStatus ?? 'active'}
+                  onChange={(event) => void updateProject({ project_status: event.target.value })}
+                >
+                  <option value="active">Active</option>
+                  <option value="paused">Paused</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </label>
+              <label>
+                Project home
+                <input
+                  aria-label="Project home URL"
+                  type="url"
+                  defaultValue={current.homeUrl ?? ''}
+                  placeholder="https://"
+                  onBlur={(event) => {
+                    if (event.target.value !== (current.homeUrl ?? ''))
+                      void updateProject({ home_url: event.target.value });
+                  }}
+                />
+              </label>
+              <label>
+                Target date
+                <input
+                  aria-label="Project target date"
+                  type="date"
+                  value={current.targetDate ?? ''}
+                  onChange={(event) => void updateProject({ target_date: event.target.value })}
+                />
+              </label>
+            </div>
           )}
-          <label>
-            Target date
-            <input
-              aria-label="Project target date"
-              type="date"
-              value={current.targetDate ?? ''}
-              onChange={(event) => void updateProject({ target_date: event.target.value })}
-            />
-          </label>
-          <div>
-            <span>{completedTasks} of {projectTasks.length} tasks done · {projectProgress}%</span>
-            <progress aria-label="Project completion" max={100} value={projectProgress} />
-          </div>
-          <p>{upcomingDeadlines} upcoming · {overdueTasks} overdue</p>
         </section>
       )}
       <div className="list-query-actions">

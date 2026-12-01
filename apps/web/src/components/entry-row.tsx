@@ -89,30 +89,20 @@ export function EntryRow({
             {checklist.filter((item) => item.completed).length} of {checklist.length} checklist items complete
           </small>
         )}
-        <small>
-          {Object.entries(entry.fields ?? {})
-            .filter(
-              ([key, value]) =>
-                value &&
-                ![
-                  'id',
-                  'owner',
-                  'collectionId',
-                  'collectionName',
-                  'created',
-                  'updated',
-                  'title',
-                  'description',
-                  'start_date',
-                  'end_date',
-                  'due_date',
-                  'all_day',
-                  'completed',
-                ].includes(key),
-            )
-            .map(([key, value]) => `${key.replaceAll('_', ' ')}: ${String(value)}`)
-            .join(' · ')}
-        </small>
+        {(() => {
+          const meta: string[] = [];
+          const location = entry.fields?.location;
+          if (typeof location === 'string' && location.trim()) meta.push(location.trim());
+          const priority = entry.fields?.priority;
+          if (typeof priority === 'string' && priority.trim() && priority !== '0') {
+            meta.push(`Priority ${priority.trim()}`);
+          } else if (typeof priority === 'number' && priority > 0) {
+            meta.push(`Priority ${priority}`);
+          }
+          const rrule = entry.fields?.rrule;
+          if (typeof rrule === 'string' && rrule.trim()) meta.push('Repeats');
+          return meta.length > 0 ? <small className="entry-meta">{meta.join(' · ')}</small> : null;
+        })()}
       </div>
       <span className="entry-list">
         <i style={{ background: entry.color }} />

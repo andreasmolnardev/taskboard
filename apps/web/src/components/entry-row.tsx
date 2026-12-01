@@ -62,14 +62,22 @@ export function EntryRow({
       setBusy(false);
     }
   };
+  const meta: string[] = [entry.list];
+  if (entry.date) meta.push(entry.time ? `${entry.date} · ${entry.time}` : entry.date);
+  else if (entry.time) meta.push(entry.time);
+  const location = entry.fields?.location;
+  if (typeof location === 'string' && location.trim()) meta.push(location.trim());
+  const priority = entry.fields?.priority;
+  if (typeof priority === 'string' && priority.trim() && priority !== '0') {
+    meta.push(`Priority ${priority.trim()}`);
+  } else if (typeof priority === 'number' && priority > 0) {
+    meta.push(`Priority ${priority}`);
+  }
+  const rrule = entry.fields?.rrule;
+  if (typeof rrule === 'string' && rrule.trim()) meta.push('Repeats');
+
   return (
     <article className={`entry-row ${entry.type === 'task' && entry.done ? 'is-done' : ''}`}>
-      <div className="entry-time">{entry.time ?? 'All day'}</div>
-      {error && (
-        <p className="entry-error" role="alert">
-          {error}
-        </p>
-      )}
       <button
         className={`entry-icon ${entry.type === 'task' ? 'entry-checkbox' : ''} ${entry.type === 'task' && entry.done ? 'is-checked' : ''}`}
         style={{ color: entry.color }}
@@ -90,6 +98,10 @@ export function EntryRow({
         )}
       </button>
       <div className="entry-copy">
+        <span className="upcoming-item-meta">
+          <i style={{ background: entry.color }} />
+          {meta.join(' · ')}
+        </span>
         <strong>{entry.title}</strong>
         <MarkdownContent value={entry.description} />
         {entry.type === 'task' && checklist.length > 0 && (
@@ -97,25 +109,12 @@ export function EntryRow({
             {checklist.filter((item) => item.completed).length} of {checklist.length} checklist items complete
           </small>
         )}
-        {(() => {
-          const meta: string[] = [];
-          const location = entry.fields?.location;
-          if (typeof location === 'string' && location.trim()) meta.push(location.trim());
-          const priority = entry.fields?.priority;
-          if (typeof priority === 'string' && priority.trim() && priority !== '0') {
-            meta.push(`Priority ${priority.trim()}`);
-          } else if (typeof priority === 'number' && priority > 0) {
-            meta.push(`Priority ${priority}`);
-          }
-          const rrule = entry.fields?.rrule;
-          if (typeof rrule === 'string' && rrule.trim()) meta.push('Repeats');
-          return meta.length > 0 ? <small className="entry-meta">{meta.join(' · ')}</small> : null;
-        })()}
+        {error && (
+          <p className="entry-error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-      <span className="entry-list">
-        <i style={{ background: entry.color }} />
-        {entry.list}
-      </span>
       <button
         className="icon-button row-more"
         aria-label={`Edit ${entry.title}`}

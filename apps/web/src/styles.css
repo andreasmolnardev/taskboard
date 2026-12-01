@@ -1009,14 +1009,15 @@ h3 {
   border-top: 1px solid var(--border);
   display: flex;
   align-items: center;
-  gap: 17px;
+  gap: 10px;
   padding: 9px 0;
 }
 .entry-time {
-  width: 84px;
+  width: 68px;
   color: var(--muted);
   font-size: 11px;
-  flex: 0 0 84px;
+  flex: 0 0 68px;
+  white-space: nowrap;
 }
 .entry-icon {
   width: 34px;
@@ -1024,7 +1025,43 @@ h3 {
   display: grid;
   place-items: center;
   background: var(--soft);
+  border: 0;
   border-radius: 9px;
+}
+.entry-checkbox {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  background: transparent;
+}
+.entry-checkbox-box {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border: 1.75px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease;
+}
+.entry-checkbox:hover .entry-checkbox-box {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
+.entry-checkbox.is-checked .entry-checkbox-box {
+  background: currentColor;
+  color: var(--card);
+}
+.entry-checkbox.is-checked .entry-checkbox-box svg {
+  color: #fff;
+}
+.entry-row.is-done .entry-copy strong {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.entry-row.is-done .entry-copy {
+  opacity: 0.72;
 }
 .entry-copy {
   display: flex;

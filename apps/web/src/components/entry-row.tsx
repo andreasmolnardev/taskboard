@@ -63,7 +63,7 @@ export function EntryRow({
     }
   };
   return (
-    <article className="entry-row">
+    <article className={`entry-row ${entry.type === 'task' && entry.done ? 'is-done' : ''}`}>
       <div className="entry-time">{entry.time ?? 'All day'}</div>
       {error && (
         <p className="entry-error" role="alert">
@@ -71,15 +71,23 @@ export function EntryRow({
         </p>
       )}
       <button
-        className="entry-icon"
+        className={`entry-icon ${entry.type === 'task' ? 'entry-checkbox' : ''} ${entry.type === 'task' && entry.done ? 'is-checked' : ''}`}
         style={{ color: entry.color }}
         onClick={() => void toggleComplete()}
         disabled={entry.type !== 'task' || busy}
+        role={entry.type === 'task' ? 'checkbox' : undefined}
+        aria-checked={entry.type === 'task' ? Boolean(entry.done) : undefined}
         aria-label={
           entry.type === 'task' ? `${entry.done ? 'Reopen' : 'Complete'} ${entry.title}` : undefined
         }
       >
-        {entry.type === 'event' ? <CalendarDays size={18} /> : <Check size={18} />}
+        {entry.type === 'event' ? (
+          <CalendarDays size={18} />
+        ) : (
+          <span className="entry-checkbox-box" aria-hidden="true">
+            {entry.done && <Check size={13} strokeWidth={2.75} />}
+          </span>
+        )}
       </button>
       <div className="entry-copy">
         <strong>{entry.title}</strong>

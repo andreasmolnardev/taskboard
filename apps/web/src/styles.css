@@ -639,7 +639,7 @@ h3 {
 }
 .upcoming-item {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 10px;
   padding: 11px 0;
   border-top: 1px solid var(--border);
@@ -691,7 +691,6 @@ h3 {
   font-size: 12px;
   font-weight: 500;
   color: var(--muted);
-  padding-top: 16px;
   white-space: nowrap;
 }
 .upcoming-item-more {

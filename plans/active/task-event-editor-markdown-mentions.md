@@ -1,6 +1,6 @@
 ---
 title: Task & Event Editor Upgrade (TipTap Markdown, Subtasks & @Mentions)
-status: in-progress
+status: done
 created: 2026-12-01
 updated: 2026-12-02
 draft_completed: true
@@ -85,10 +85,10 @@ Deliver a fast, cohesive editing experience for tasks and calendar events that p
 - [ ] `pnpm lint`, `pnpm test`, and `pnpm build` pass; screenshots verified.
 
 ## Progress
-- [ ] Slice 1: Responsive Surfaces & Delete Support
-- [ ] Slice 2: Minimal Notion/Markdown Checklist
-- [ ] Slice 3: Lazy-Loaded TipTap Markdown Editor
-- [ ] Slice 4: `@task` Mention Autocomplete & Navigation
+- [x] Slice 1: Responsive Surfaces & Delete Support
+- [x] Slice 2: Minimal Notion/Markdown Checklist
+- [x] Slice 3: Lazy-Loaded TipTap Markdown Editor
+- [x] Slice 4: `@task` Mention Autocomplete & Navigation
 
 ## Delivery
 - Target branch: new feature branch (or after PR #10 merges).

@@ -419,6 +419,122 @@
       "path": "/carddav/{path...}",
       "auth": "basic",
       "source": "internal/app/carddav.go:53"
+    },
+    {
+      "method": "ANY",
+      "path": "/.well-known/caldav"
+    },
+    {
+      "method": "ANY",
+      "path": "/.well-known/carddav"
+    },
+    {
+      "method": "ANY",
+      "path": "/caldav"
+    },
+    {
+      "method": "ANY",
+      "path": "/caldav/{path...}"
+    },
+    {
+      "method": "ANY",
+      "path": "/carddav"
+    },
+    {
+      "method": "ANY",
+      "path": "/carddav/{path...}"
+    },
+    {
+      "method": "ANY",
+      "path": "/{path...}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/auth/api-tokens/{id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/mcp/clients/{id}"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/reminders/{id}"
+    },
+    {
+      "method": "GET",
+      "path": "/.well-known/oauth-authorization-server"
+    },
+    {
+      "method": "GET",
+      "path": "/.well-known/oauth-protected-resource"
+    },
+    {
+      "method": "GET",
+      "path": "/api/account/export"
+    },
+    {
+      "method": "GET",
+      "path": "/api/admin/sso"
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/api-tokens"
+    },
+    {
+      "method": "GET",
+      "path": "/api/auth/policy"
+    },
+    {
+      "method": "GET",
+      "path": "/api/mcp/clients"
+    },
+    {
+      "method": "GET",
+      "path": "/api/reminders"
+    },
+    {
+      "method": "GET",
+      "path": "/api/sync/pull"
+    },
+    {
+      "method": "GET",
+      "path": "/oauth/authorize"
+    },
+    {
+      "method": "PATCH",
+      "path": "/api/admin/sso"
+    },
+    {
+      "method": "POST",
+      "path": "/api/account/delete"
+    },
+    {
+      "method": "POST",
+      "path": "/api/auth/api-tokens"
+    },
+    {
+      "method": "POST",
+      "path": "/api/me/sso/link-intent"
+    },
+    {
+      "method": "POST",
+      "path": "/api/sync/push"
+    },
+    {
+      "method": "POST",
+      "path": "/oauth/authorize"
+    },
+    {
+      "method": "POST",
+      "path": "/oauth/register"
+    },
+    {
+      "method": "POST",
+      "path": "/oauth/revoke"
+    },
+    {
+      "method": "POST",
+      "path": "/oauth/token"
     }
   ],
   "pocketbaseRoutes": {

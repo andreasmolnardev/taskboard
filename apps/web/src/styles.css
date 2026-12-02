@@ -2634,3 +2634,22 @@ footer .sync-dot {
 .offline-conflict-values { display: flex; flex-wrap: wrap; gap: 1rem; }
 .offline-conflict-values > div { flex: 1 1 16rem; min-width: 0; }
 .offline-conflict-values pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Entry editing surfaces */
+@media (min-width: 768px) {
+  .modal-backdrop.task-sheet-backdrop { align-items: stretch; justify-content: flex-end; padding: 0; }
+  .modal-backdrop .task-sheet { width: min(500px, 100vw); max-width: none; height: 100% !important; max-height: 100%; border-radius: 0; overflow-y: auto; }
+  .modal-backdrop .event-dialog { width: min(520px, 100%); }
+}
+@media (max-width: 767px) {
+  .modal-backdrop.task-sheet-backdrop, .modal-backdrop.event-dialog-backdrop { align-items: flex-end; padding: 0; }
+  .modal-backdrop .task-sheet, .modal-backdrop .event-dialog { width: 100%; max-width: none; max-height: 100dvh; overflow-y: auto; border-radius: 16px 16px 0 0; }
+}
+.checklist-editor-row input:not([type="checkbox"]) { border: 0; background: transparent; padding: 5px 2px; }
+.checklist-editor-row button { opacity: 0; border: 0; }
+.checklist-editor-row:hover button, .checklist-editor-row:focus-within button { opacity: 1; }
+.destructive-button { color: #b42318; background: transparent; border: 1px solid currentColor; }
+.rich-markdown-editor { min-width: 0; }
+.mention-chip { border-radius: 4px; background: var(--card); }
+.mention-popover { background: var(--card); border: 1px solid var(--border); border-radius: 6px; }
+.mention-popover-item { padding: 6px 8px; cursor: pointer; }

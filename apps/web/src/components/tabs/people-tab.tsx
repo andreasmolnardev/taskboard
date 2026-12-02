@@ -146,10 +146,6 @@ export function PeopleTab() {
     }
   };
   const share = async () => {
-    if (!navigator.onLine) {
-      setError('Contacts are read-only offline.');
-      return;
-    }
     if (!selected) return;
     const details = [
       selected.formatted_name,

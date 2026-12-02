@@ -47,10 +47,13 @@ describe('ListsTab', () => {
       },
     );
 
+    const errors = vi.spyOn(console, 'error');
     const html = renderToStaticMarkup(
       <ListsTab onAdd={() => undefined} onEdit={() => undefined} onChanged={() => undefined} />,
     );
 
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
     expect(html).toContain('Work tasks');
     expect(html).toContain('Things to do');
     expect(html).not.toContain('Work calendar');

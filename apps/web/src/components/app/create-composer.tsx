@@ -21,6 +21,7 @@ type Props = {
   onTypeChange: (type: string) => void;
   onClose: () => void;
   onCreated: () => void;
+  onOpenTask?: (taskId: string) => void;
 };
 type Form = Record<string, unknown>;
 type ChecklistItem = { id: string; title: string; completed: boolean };
@@ -84,6 +85,7 @@ function ChecklistEditor({
   onChange: (items: ChecklistItem[]) => void;
 }) {
   const [draft, setDraft] = useState('');
+  const inputs = useRef<Record<string, HTMLInputElement | null>>({});
   const addItem = () => {
     const title = draft.trim();
     if (!title) return;
@@ -104,7 +106,22 @@ function ChecklistEditor({
           <input
             aria-label={`Checklist item ${index + 1}`}
             value={item.title}
+            ref={(node) => { inputs.current[item.id] = node; }}
             onChange={(event) => onChange(items.map((current) => current.id === item.id ? { ...current, title: event.target.value } : current))}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') {
+                event.preventDefault();
+                const id = crypto.randomUUID();
+                const next = [...items];
+                next.splice(index + 1, 0, { id, title: '', completed: false });
+                onChange(next);
+                requestAnimationFrame(() => inputs.current[id]?.focus());
+              } else if (event.key === 'Backspace' && !item.title) {
+                event.preventDefault();
+                onChange(items.filter((current) => current.id !== item.id));
+                requestAnimationFrame(() => index > 0 ? inputs.current[items[index - 1].id]?.focus() : inputs.current.draft?.focus());
+              }
+            }}
           />
           <button type="button" aria-label={`Move ${item.title} up`} disabled={index === 0} onClick={() => {
             const next = [...items];
@@ -120,7 +137,7 @@ function ChecklistEditor({
         </div>
       ))}
       <div className="checklist-editor-row">
-        <input aria-label="New checklist item" placeholder="Add checklist item" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addItem(); } }} />
+        <input ref={(node) => { inputs.current.draft = node; }} aria-label="New checklist item" placeholder="Add checklist item" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addItem(); } }} />
         <button type="button" onClick={addItem}>Add</button>
       </div>
       {items.length > 0 && <small>{items.filter((item) => item.completed).length} of {items.length} complete</small>}
@@ -166,6 +183,7 @@ export function CreateComposer({
   onTypeChange,
   onClose,
   onCreated,
+  onOpenTask,
 }: Props) {
   const [form, setForm] = useState<Form>({});
   const composerRef = useRef<HTMLDivElement>(null);
@@ -433,6 +451,25 @@ export function CreateComposer({
       setSaving(false);
     }
   };
+  const remove = async () => {
+    if (!editing || savingRef.current) return;
+    const recurrenceId = editing.fields?.recurrence_id;
+    const occurrence = editing.masterId && recurrenceId && window.confirm('Delete just this occurrence? Choose Cancel to delete the whole series.');
+    if (!window.confirm(occurrence ? 'Delete this occurrence?' : 'Delete this entry or series?')) return;
+    savingRef.current = true;
+    setSaving(true);
+    try {
+      if (occurrence && editing.masterId) await offlineRecurrence(editing.masterId, 'cancel', String(recurrenceId));
+      else await offlineCollection(type === 'task' ? 'todos' : 'events').delete(editing.masterId ?? editing.id);
+      onCreated();
+      close();
+    } catch {
+      set('error', 'Could not delete this entry.');
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
+    }
+  };
   const renderExtraFields = (entryType: string) => (
     <div className="ical-fields">
       {editing?.masterId && entryType === 'event' && (
@@ -558,13 +595,13 @@ export function CreateComposer({
   );
   return (
     <div
-      className={`modal-backdrop ${closing ? 'is-closing' : ''}`}
+      className={`modal-backdrop ${type === 'task' ? 'task-sheet-backdrop' : type === 'event' ? 'event-dialog-backdrop' : ''} ${closing ? 'is-closing' : ''}`}
       onMouseDown={close}
       onAnimationEnd={finishClose}
     >
       <div
         ref={composerRef}
-        className="composer create-modal"
+        className={`composer create-modal ${type === 'task' ? 'task-sheet' : type === 'event' ? 'event-dialog' : ''}`}
         style={{ height: height ? `${height}px` : undefined }}
         onMouseDown={(event) => event.stopPropagation()}
       >
@@ -614,6 +651,7 @@ export function CreateComposer({
                 description={String(form.description ?? '')}
                 setDescription={(value) => set('description', value)}
                 placeholder={entryType === 'task' ? 'What needs doing?' : 'What is happening?'}
+                onOpenTask={onOpenTask}
               />
               {entryType === 'task' && (
                 <ChecklistEditor
@@ -657,6 +695,9 @@ export function CreateComposer({
           </TabsContent>
         </Tabs>
         {Boolean(form.error) && <p className="form-error">{String(form.error)}</p>}
+        {editing && (type === 'task' || type === 'event') && (
+          <button type="button" className="button destructive-button" disabled={saving} onClick={() => void remove()}>Delete</button>
+        )}
         {type !== 'list' && type !== 'calendar' && (
           <button
             className="button button-primary composer-save"

@@ -12,6 +12,12 @@ describe('MarkdownContent', () => {
     expect(html).toContain('Ship it');
   });
 
+  it('renders task links as mention buttons', () => {
+    const html = renderToStaticMarkup(<MarkdownContent value="[@Task](task:abc)" />);
+    expect(html).toContain('class="markdown-mention"');
+    expect(html).toContain('@Task');
+  });
+
   it('does not render raw HTML or unsafe links', () => {
     const html = renderToStaticMarkup(
       <MarkdownContent value={'<img src=x onerror="alert(1)">\n\n[bad](javascript:alert(1))'} />,

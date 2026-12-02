@@ -1,13 +1,22 @@
 import { useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
-import rehypeSanitize from 'rehype-sanitize';
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import remarkGfm from 'remark-gfm';
 
-export function MarkdownContent({ value, className = '' }: { value: string; className?: string }) {
+export function MarkdownContent({ value, className = '', onOpenTask }: { value: string; className?: string; onOpenTask?: (taskId: string) => void }) {
   if (!value) return null;
   return (
     <div className={`markdown-content ${className}`}>
-      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeSanitize]}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        rehypePlugins={[[rehypeSanitize, { ...defaultSchema, protocols: { ...defaultSchema.protocols, href: [...(defaultSchema.protocols?.href ?? []), 'task'] } }]]}
+        urlTransform={(url) => url.startsWith('task:') ? url : /^(https?:|mailto:|\/|#)/i.test(url) ? url : ''}
+        components={{
+          a: ({ href, children, ...props }) => href?.startsWith('task:') ? (
+            <button type="button" className="markdown-mention" onClick={() => onOpenTask?.(href.slice(5))}>{children}</button>
+          ) : <a href={href} {...props}>{children}</a>,
+        }}
+      >
         {value}
       </ReactMarkdown>
     </div>

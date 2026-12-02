@@ -436,6 +436,45 @@ export function App() {
     });
   }, [authenticated, authUserId, refreshKey]);
 
+  useEffect(() => {
+    if (!authenticated) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        void navigate({ to: '/search' });
+        return;
+      }
+      if (event.key === 'Escape') {
+        if (composerOpen) {
+          setComposerOpen(false);
+          setEditingEntry(null);
+        }
+        if (notificationsOpen) {
+          setNotificationsOpen(false);
+          setNotificationsClosing(false);
+        }
+        return;
+      }
+      const target = event.target as HTMLElement | null;
+      const typing =
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable);
+      if (!typing && !event.metaKey && !event.ctrlKey && !event.altKey && event.key.toLowerCase() === 'n') {
+        event.preventDefault();
+        setEditingEntry(null);
+        setCreateType('task');
+        setListOnlyComposer(false);
+        setTaskEventOnlyComposer(false);
+        setComposerOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [authenticated, composerOpen, navigate, notificationsOpen]);
+
   const openCreateComposer = () => {
     void runAction(createTaskAction, undefined, {
       navigate: (to) => {
@@ -582,6 +621,10 @@ export function App() {
         color={createColor}
         editing={editingEntry}
         onTypeChange={setCreateType}
+        onOpenTask={(taskId) => {
+          const target = entries.find((item) => (item.masterId ?? item.id) === taskId);
+          if (target) editEntry(target);
+        }}
         onClose={() => {
           setComposerOpen(false);
           setEditingEntry(null);

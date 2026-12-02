@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowDownWideNarrow, ChevronDown, ChevronRight, Filter, Kanban, List, MoreHorizontal, Plus } from 'lucide-react';
 import { entries, getActiveContainers, lists, type Entry, type EntryContainer } from '../../data';
 import { EntryRow } from '../entry-row';
@@ -18,6 +18,21 @@ export function ListsTab({
   onChanged: () => void;
 }) {
   const taskLists = getActiveContainers(lists).filter((list) => list.kind === 'list');
+  const menuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const closeMenus = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent && event.key !== 'Escape') return;
+      const container = menuRef.current;
+      if (event instanceof MouseEvent && container?.contains(event.target as Node)) return;
+      container?.querySelectorAll('details[open]').forEach((menu) => { menu.removeAttribute('open'); });
+    };
+    document.addEventListener('click', closeMenus);
+    document.addEventListener('keydown', closeMenus);
+    return () => {
+      document.removeEventListener('click', closeMenus);
+      document.removeEventListener('keydown', closeMenus);
+    };
+  }, []);
   const [selected, setSelected] = useState('');
   const [projectView, setProjectView] = useState<'list' | 'board'>('list');
   const [projectMetaOpen, setProjectMetaOpen] = useState(false);
@@ -99,7 +114,7 @@ export function ListsTab({
   const activeEntries = filteredEntries.filter((entry) => !entry.done);
   const showCompleted = completedOpen || query.filters?.status === 'COMPLETED';
   const master = (
-    <div className="list-picker">
+    <div className="list-picker" key="master">
       {taskLists.length > 0 && <button className={`list-picker-item ${!selected ? 'active' : ''}`} onClick={() => setSelected('')}><i style={{ background: 'var(--primary)' }} /><span><strong>All lists</strong><small>Show every task</small></span><em>{entries.length}</em></button>}
       {taskLists.map((list) => (
         <button
@@ -118,7 +133,7 @@ export function ListsTab({
     </div>
   );
   const detail = (
-    <section className="selected-list">
+    <section className="selected-list" key="detail">
       <div className="selected-list-header">
         <div>
           <span className="list-heading">
@@ -127,7 +142,7 @@ export function ListsTab({
           </span>
           <p>{current.description}</p>
         </div>
-        <div className="selected-list-header-actions">
+        <div className="selected-list-header-actions" ref={menuRef}>
           <details className="list-query-popover">
             <summary className="icon-button" aria-label="Sort tasks"><ArrowDownWideNarrow size={17} /></summary>
             <label>Sort tasks<select aria-label="Sort tasks" value={query.sort ?? taskResource.query?.defaultSort ?? ''} onChange={(event) => setQuery({ ...query, sort: event.target.value })}>{(taskResource.query?.sortOptions ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>

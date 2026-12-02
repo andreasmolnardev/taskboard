@@ -1,5 +1,5 @@
-import { offlineCollection, offlineRecurrence } from '../offline';
-import { CalendarDays, Check, MoreHorizontal, Trash2 } from 'lucide-react';
+import { offlineCollection } from '../offline';
+import { CalendarDays, Check, MoreHorizontal } from 'lucide-react';
 import type { Entry } from '../data';
 import { useState } from 'react';
 import { MarkdownContent } from './markdown';
@@ -35,53 +35,46 @@ export function EntryRow({
       setBusy(false);
     }
   };
-  const remove = async () => {
-    if (busy) return;
-    const occurrence = Boolean(entry.masterId);
-    if (
-      !window.confirm(
-        occurrence
-          ? `Delete only this occurrence of “${entry.title}”?`
-          : `Delete “${entry.title}”?`,
-      )
-    )
-      return;
-    setBusy(true);
-    setError('');
-    try {
-      if (occurrence) {
-        const recurrenceId = String(entry.fields?.recurrence_id);
-        await offlineRecurrence(entry.masterId!, 'cancel', recurrenceId);
-      } else {
-        await offlineCollection(collection).delete(entry.id);
-      }
-      onChanged?.();
-    } catch {
-      setError(occurrence ? 'Could not delete this occurrence.' : 'Could not delete this entry.');
-    } finally {
-      setBusy(false);
-    }
-  };
+  const meta: string[] = [entry.list];
+  if (entry.date) meta.push(entry.time ? `${entry.date} · ${entry.time}` : entry.date);
+  else if (entry.time) meta.push(entry.time);
+  const location = entry.fields?.location;
+  if (typeof location === 'string' && location.trim()) meta.push(location.trim());
+  const priority = entry.fields?.priority;
+  if (typeof priority === 'string' && priority.trim() && priority !== '0') {
+    meta.push(`Priority ${priority.trim()}`);
+  } else if (typeof priority === 'number' && priority > 0) {
+    meta.push(`Priority ${priority}`);
+  }
+  const rrule = entry.fields?.rrule;
+  if (typeof rrule === 'string' && rrule.trim()) meta.push('Repeats');
+
   return (
-    <article className="entry-row">
-      <div className="entry-time">{entry.time ?? 'All day'}</div>
-      {error && (
-        <p className="entry-error" role="alert">
-          {error}
-        </p>
-      )}
+    <article className={`entry-row ${entry.type === 'task' && entry.done ? 'is-done' : ''}`}>
       <button
-        className="entry-icon"
+        className={`entry-icon ${entry.type === 'task' ? 'entry-checkbox' : ''} ${entry.type === 'task' && entry.done ? 'is-checked' : ''}`}
         style={{ color: entry.color }}
         onClick={() => void toggleComplete()}
         disabled={entry.type !== 'task' || busy}
+        role={entry.type === 'task' ? 'checkbox' : undefined}
+        aria-checked={entry.type === 'task' ? Boolean(entry.done) : undefined}
         aria-label={
           entry.type === 'task' ? `${entry.done ? 'Reopen' : 'Complete'} ${entry.title}` : undefined
         }
       >
-        {entry.type === 'event' ? <CalendarDays size={18} /> : <Check size={18} />}
+        {entry.type === 'event' ? (
+          <CalendarDays size={18} />
+        ) : (
+          <span className="entry-checkbox-box" aria-hidden="true">
+            {entry.done && <Check size={13} strokeWidth={2.75} />}
+          </span>
+        )}
       </button>
       <div className="entry-copy">
+        <span className="upcoming-item-meta">
+          <i style={{ background: entry.color }} />
+          {meta.join(' · ')}
+        </span>
         <strong>{entry.title}</strong>
         <MarkdownContent value={entry.description} />
         {entry.type === 'task' && checklist.length > 0 && (
@@ -89,48 +82,18 @@ export function EntryRow({
             {checklist.filter((item) => item.completed).length} of {checklist.length} checklist items complete
           </small>
         )}
-        <small>
-          {Object.entries(entry.fields ?? {})
-            .filter(
-              ([key, value]) =>
-                value &&
-                ![
-                  'id',
-                  'owner',
-                  'collectionId',
-                  'collectionName',
-                  'created',
-                  'updated',
-                  'title',
-                  'description',
-                  'start_date',
-                  'end_date',
-                  'due_date',
-                  'all_day',
-                  'completed',
-                ].includes(key),
-            )
-            .map(([key, value]) => `${key.replaceAll('_', ' ')}: ${String(value)}`)
-            .join(' · ')}
-        </small>
+        {error && (
+          <p className="entry-error" role="alert">
+            {error}
+          </p>
+        )}
       </div>
-      <span className="entry-list">
-        <i style={{ background: entry.color }} />
-        {entry.list}
-      </span>
       <button
         className="icon-button row-more"
         aria-label={`Edit ${entry.title}`}
         onClick={() => onEdit?.(entry)}
       >
         <MoreHorizontal size={18} />
-      </button>
-      <button
-        className="icon-button row-delete"
-        aria-label={`Delete ${entry.title}`}
-        onClick={() => void remove()}
-      >
-        <Trash2 size={17} />
       </button>
     </article>
   );

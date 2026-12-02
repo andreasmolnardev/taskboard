@@ -1,6 +1,25 @@
-import type { ReactNode } from 'react';
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Separator } from '@/components/ui/separator';
 import { PageHeading } from './page-heading';
+
+const MASTER_WIDTH_KEY = 'taskboard-master-detail-width';
+const DEFAULT_MASTER_WIDTH = 280;
+const MIN_MASTER_WIDTH = 190;
+const MAX_MASTER_WIDTH = 480;
+
+function readSavedMasterWidth() {
+  try {
+    const raw = Number(localStorage.getItem(MASTER_WIDTH_KEY));
+    if (Number.isFinite(raw) && raw >= MIN_MASTER_WIDTH && raw <= MAX_MASTER_WIDTH) return raw;
+  } catch {
+    // ignore storage errors in SSR/restricted environments
+  }
+  return DEFAULT_MASTER_WIDTH;
+}
+
+function clampMasterWidth(value: number) {
+  return Math.max(MIN_MASTER_WIDTH, Math.min(MAX_MASTER_WIDTH, Math.round(value)));
+}
 
 export function PageLayout({
   title,
@@ -28,7 +47,78 @@ export function DetailLayout({ main, aside, asideLabel = 'Related information' }
 }
 
 export function MasterDetailLayout({ master, detail, masterLabel = 'Items', detailLabel = 'Selected item' }: { master: ReactNode; detail?: ReactNode; masterLabel?: string; detailLabel?: string }) {
-  return <div className="grid min-h-[32rem] md:grid-cols-[minmax(16rem,0.8fr)_minmax(0,1.5fr)]"><section aria-label={masterLabel} className="min-w-0">{master}</section><section aria-label={detailLabel} className="min-w-0">{detail ?? <p className="grid min-h-48 place-items-center text-sm text-muted-foreground">Choose an item to see its details.</p>}</section></div>;
+  const [masterWidth, setMasterWidth] = useState(readSavedMasterWidth);
+  const [dragging, setDragging] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  const persistWidth = (next: number) => {
+    const clamped = clampMasterWidth(next);
+    setMasterWidth(clamped);
+    try {
+      localStorage.setItem(MASTER_WIDTH_KEY, String(clamped));
+    } catch {
+      // ignore storage errors
+    }
+  };
+
+  const startResize = (event: React.PointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    const startX = event.clientX;
+    const startWidth = masterWidth;
+    let latest = startWidth;
+    setDragging(true);
+    const onMove = (moveEvent: PointerEvent) => {
+      latest = clampMasterWidth(startWidth + (moveEvent.clientX - startX));
+      setMasterWidth(latest);
+    };
+    const onUp = () => {
+      setDragging(false);
+      persistWidth(latest);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+  };
+
+  return (
+    <div
+      ref={containerRef}
+      className={`master-detail-layout ${dragging ? 'is-resizing' : ''}`}
+      style={{ '--master-width': `${masterWidth}px` } as CSSProperties}
+    >
+      <section aria-label={masterLabel} className="min-w-0">
+        {master}
+      </section>
+      <div
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize lists sidebar"
+        aria-valuemin={MIN_MASTER_WIDTH}
+        aria-valuemax={MAX_MASTER_WIDTH}
+        aria-valuenow={masterWidth}
+        tabIndex={0}
+        className="master-detail-divider"
+        onPointerDown={startResize}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowLeft') {
+            event.preventDefault();
+            persistWidth(masterWidth - 16);
+          } else if (event.key === 'ArrowRight') {
+            event.preventDefault();
+            persistWidth(masterWidth + 16);
+          }
+        }}
+      />
+      <section aria-label={detailLabel} className="min-w-0">
+        {detail ?? (
+          <p className="grid min-h-48 place-items-center text-sm text-muted-foreground">
+            Choose an item to see its details.
+          </p>
+        )}
+      </section>
+    </div>
+  );
 }
 
 export function CollectionLayout({ header, children, footer }: { header: ReactNode; children: ReactNode; footer?: ReactNode }) {

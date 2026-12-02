@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownWideNarrow, Filter, Kanban, List, MoreHorizontal, Plus } from 'lucide-react';
+import { ArrowDownWideNarrow, ChevronDown, ChevronRight, Filter, Kanban, List, MoreHorizontal, Plus } from 'lucide-react';
 import { entries, getActiveContainers, lists, type Entry, type EntryContainer } from '../../data';
 import { EntryRow } from '../entry-row';
-import { ResourceDataView } from '../patterns/resource-data-view';
 import { renderLayout } from '../../lib/slopstack';
 import type { ResourceQuery } from '../../lib/slopstack/resource-client';
 import { taskResource } from '../../resources/taskboard';
@@ -21,6 +20,8 @@ export function ListsTab({
   const taskLists = getActiveContainers(lists).filter((list) => list.kind === 'list');
   const [selected, setSelected] = useState('');
   const [projectView, setProjectView] = useState<'list' | 'board'>('list');
+  const [projectMetaOpen, setProjectMetaOpen] = useState(false);
+  const [completedOpen, setCompletedOpen] = useState(false);
   const [query, setQuery] = useState<ResourceQuery>({ sort: taskResource.query?.defaultSort });
   const [filterDraft, setFilterDraft] = useState('');
   useEffect(() => {
@@ -94,6 +95,9 @@ export function ListsTab({
       return a.date.localeCompare(b.date) || (a.time ?? '').localeCompare(b.time ?? '');
     });
   const boardTasks = filteredEntries.filter((entry) => entry.type === 'task');
+  const completedEntries = filteredEntries.filter((entry) => Boolean(entry.done));
+  const activeEntries = filteredEntries.filter((entry) => !entry.done);
+  const showCompleted = completedOpen || query.filters?.status === 'COMPLETED';
   const master = (
     <div className="list-picker">
       {taskLists.length > 0 && <button className={`list-picker-item ${!selected ? 'active' : ''}`} onClick={() => setSelected('')}><i style={{ background: 'var(--primary)' }} /><span><strong>All lists</strong><small>Show every task</small></span><em>{entries.length}</em></button>}
@@ -123,81 +127,94 @@ export function ListsTab({
           </span>
           <p>{current.description}</p>
         </div>
-        <details className="list-options">
-          <summary className="icon-button" aria-label="List options"><MoreHorizontal size={19} /></summary>
-          <div className="list-options-menu">
-            {!current.isProject && selected && <button type="button" onClick={() => void updateProject({ is_project: true })}>Make project</button>}
-            {current.isProject && selected && <button type="button" onClick={() => void updateProject({ is_project: false })}>Turn off project mode</button>}
-          </div>
-        </details>
+        <div className="selected-list-header-actions">
+          <details className="list-query-popover">
+            <summary className="icon-button" aria-label="Sort tasks"><ArrowDownWideNarrow size={17} /></summary>
+            <label>Sort tasks<select aria-label="Sort tasks" value={query.sort ?? taskResource.query?.defaultSort ?? ''} onChange={(event) => setQuery({ ...query, sort: event.target.value })}>{(taskResource.query?.sortOptions ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
+          </details>
+          <details className="list-query-popover">
+            <summary className="icon-button" aria-label="Filter tasks"><Filter size={17} /></summary>
+            <div className="list-filter-form">
+              <label>Status<select aria-label="Filter task status" value={filterDraft} onChange={(event) => setFilterDraft(event.target.value)}><option value="">All tasks</option><option value="NEEDS-ACTION">To do</option><option value="IN-PROCESS">In progress</option><option value="COMPLETED">Completed</option></select></label>
+              <button type="button" onClick={(event) => { setQuery({ ...query, filters: filterDraft ? { status: filterDraft } : {} }); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Apply</button>
+            </div>
+          </details>
+          <details className="list-options">
+            <summary className="icon-button" aria-label="List options"><MoreHorizontal size={19} /></summary>
+            <div className="list-options-menu">
+              {!current.isProject && selected && <button type="button" onClick={() => void updateProject({ is_project: true })}>Make project</button>}
+              {current.isProject && selected && <button type="button" onClick={() => void updateProject({ is_project: false })}>Turn off project mode</button>}
+            </div>
+          </details>
+        </div>
       </div>
       {current.isProject && (
         <section className="project-overview" aria-label="Project overview">
-          <div className="project-overview-header">
-            <strong>Project</strong>
-            <button type="button" onClick={() => void updateProject({ is_project: false })}>
-              Turn off project mode
+          <div className="project-summary-bar">
+            <div className="project-summary-meta">
+              <span className="project-status-badge">{current.projectStatus ?? 'active'}</span>
+              <span>
+                {completedTasks}/{projectTasks.length} done ({projectProgress}%)
+              </span>
+              {current.targetDate && <span>Target {current.targetDate}</span>}
+              <span>
+                {upcomingDeadlines} upcoming · {overdueTasks} overdue
+              </span>
+              {current.homeUrl && (
+                <a href={current.homeUrl} target="_blank" rel="noreferrer">
+                  Project home
+                </a>
+              )}
+            </div>
+            <button
+              type="button"
+              className="project-summary-edit"
+              aria-expanded={projectMetaOpen}
+              onClick={() => setProjectMetaOpen((open) => !open)}
+            >
+              {projectMetaOpen ? 'Done' : 'Edit details'}
             </button>
-            <label>
-              Status
-              <select
-                aria-label="Project status"
-                value={current.projectStatus ?? 'active'}
-                onChange={(event) => void updateProject({ project_status: event.target.value })}
-              >
-                <option value="active">Active</option>
-                <option value="paused">Paused</option>
-                <option value="completed">Completed</option>
-              </select>
-            </label>
           </div>
-          <label>
-            Project home
-            <input
-              aria-label="Project home URL"
-              type="url"
-              defaultValue={current.homeUrl ?? ''}
-              placeholder="https://"
-              onBlur={(event) => {
-                if (event.target.value !== (current.homeUrl ?? ''))
-                  void updateProject({ home_url: event.target.value });
-              }}
-            />
-          </label>
-          {current.homeUrl && (
-            <a href={current.homeUrl} target="_blank" rel="noreferrer">
-              Open project home
-            </a>
+          {projectMetaOpen && (
+            <div className="project-overview-fields">
+              <label>
+                Status
+                <select
+                  aria-label="Project status"
+                  value={current.projectStatus ?? 'active'}
+                  onChange={(event) => void updateProject({ project_status: event.target.value })}
+                >
+                  <option value="active">Active</option>
+                  <option value="paused">Paused</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </label>
+              <label>
+                Project home
+                <input
+                  aria-label="Project home URL"
+                  type="url"
+                  defaultValue={current.homeUrl ?? ''}
+                  placeholder="https://"
+                  onBlur={(event) => {
+                    if (event.target.value !== (current.homeUrl ?? ''))
+                      void updateProject({ home_url: event.target.value });
+                  }}
+                />
+              </label>
+              <label>
+                Target date
+                <input
+                  aria-label="Project target date"
+                  type="date"
+                  value={current.targetDate ?? ''}
+                  onChange={(event) => void updateProject({ target_date: event.target.value })}
+                />
+              </label>
+            </div>
           )}
-          <label>
-            Target date
-            <input
-              aria-label="Project target date"
-              type="date"
-              value={current.targetDate ?? ''}
-              onChange={(event) => void updateProject({ target_date: event.target.value })}
-            />
-          </label>
-          <div>
-            <span>{completedTasks} of {projectTasks.length} tasks done · {projectProgress}%</span>
-            <progress aria-label="Project completion" max={100} value={projectProgress} />
-          </div>
-          <p>{upcomingDeadlines} upcoming · {overdueTasks} overdue</p>
         </section>
       )}
-      <div className="list-query-actions">
-        <details className="list-query-popover">
-          <summary className="icon-button" aria-label="Sort tasks"><ArrowDownWideNarrow size={17} /></summary>
-          <label>Sort tasks<select aria-label="Sort tasks" value={query.sort ?? taskResource.query?.defaultSort ?? ''} onChange={(event) => setQuery({ ...query, sort: event.target.value })}>{(taskResource.query?.sortOptions ?? []).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-        </details>
-        <details className="list-query-popover">
-          <summary className="icon-button" aria-label="Filter tasks"><Filter size={17} /></summary>
-          <div className="list-filter-form">
-            <label>Status<select aria-label="Filter task status" value={filterDraft} onChange={(event) => setFilterDraft(event.target.value)}><option value="">All tasks</option><option value="NEEDS-ACTION">To do</option><option value="IN-PROCESS">In progress</option><option value="COMPLETED">Completed</option></select></label>
-            <button type="button" onClick={(event) => { setQuery({ ...query, filters: filterDraft ? { status: filterDraft } : {} }); event.currentTarget.closest('details')?.removeAttribute('open'); }}>Apply</button>
-          </div>
-        </details>
-      </div>
       {current.isProject && (
         <div className="project-view-toggle" role="group" aria-label="Project task view">
           <button
@@ -267,15 +284,39 @@ export function ListsTab({
             </section>
           ))}
         </div>
+      ) : filteredEntries.length === 0 ? (
+        <p className="upcoming-empty">No tasks match this view.</p>
       ) : (
-        <ResourceDataView
-          rows={filteredEntries}
-          columns={[{ id: 'title', header: 'Task', cell: (entry) => entry.title }]}
-          getRowKey={(entry) => entry.id}
-          mode="list"
-          emptyMessage="No tasks match this view."
-          renderItem={(entry) => <EntryRow entry={entry} onEdit={onEdit} onChanged={onChanged} />}
-        />
+        <div className="list-entries-stack">
+          {completedEntries.length > 0 && (
+            <div className="completed-section">
+              <button
+                type="button"
+                className="completed-toggle"
+                aria-expanded={showCompleted}
+                onClick={() => setCompletedOpen((open) => !open)}
+              >
+                {showCompleted ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                <span>Completed</span>
+                <em>{completedEntries.length}</em>
+              </button>
+              {showCompleted && (
+                <div className="list-entries completed-entries">
+                  {completedEntries.map((entry) => (
+                    <EntryRow entry={entry} key={entry.id} onEdit={onEdit} onChanged={onChanged} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+          {activeEntries.length > 0 && (
+            <div className="list-entries">
+              {activeEntries.map((entry) => (
+                <EntryRow entry={entry} key={entry.id} onEdit={onEdit} onChanged={onChanged} />
+              ))}
+            </div>
+          )}
+        </div>
       )}
     </section>
   );

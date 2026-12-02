@@ -1,4 +1,4 @@
-import { Maximize2 } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { entries, getWeekStart } from '../data';
 
 export function CalendarMonth({
@@ -39,7 +39,7 @@ export function CalendarMonth({
             aria-label={`Open ${monthName} in calendar`}
             title={`Open ${monthName} in calendar`}
           >
-            <Maximize2 size={16} />
+            <ChevronRight size={16} />
           </button>
         )}
       </div>

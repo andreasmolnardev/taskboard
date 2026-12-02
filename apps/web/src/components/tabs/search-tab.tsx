@@ -12,7 +12,10 @@ import { apiFetch } from '../../api/client';
 import { pb } from '../../api/pocketbase';
 import { entries, lists } from '../../data';
 import { taskboardSearchProvider } from '../../application';
-import { MarkdownContent } from '../markdown';
+
+function plainPreview(value: string) {
+  return value.replace(/[#*_`~>[\]()]/g, '').replace(/\s+/g, ' ').trim();
+}
 
 type DeepResult = {
   id: string;
@@ -148,7 +151,9 @@ export function SearchTab({
             : 'Start typing to search your entries.'}
         </CommandEmpty>
         {results.length > 0 && (
-          <CommandGroup heading="Search results">
+          <CommandGroup
+            heading={`Search results · ${mode === 'deep' ? (loading ? 'Deep…' : 'Deep') : 'Local'}`}
+          >
             {results.map((entry) => (
               <CommandItem
                 key={`${entry.type}-${entry.id}`}
@@ -161,7 +166,7 @@ export function SearchTab({
                 <span className="command-entry-copy">
                   <strong>{entry.title}</strong>
                   {entry.description ? (
-                    <MarkdownContent value={entry.description} />
+                    <small className="command-entry-preview">{plainPreview(entry.description)}</small>
                   ) : (
                     <small>{entry.type}</small>
                   )}

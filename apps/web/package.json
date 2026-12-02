@@ -17,6 +17,11 @@
     "@shadcn/react": "^0.3.0",
     "@tanstack/react-query": "^5.90.12",
     "@tanstack/react-router": "^1.133.15",
+    "@tiptap/extension-mention": "^3.35.1",
+    "@tiptap/pm": "^3.35.1",
+    "@tiptap/react": "^3.35.1",
+    "@tiptap/starter-kit": "^3.35.1",
+    "@tiptap/suggestion": "^3.35.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
@@ -37,6 +42,7 @@
     "remark-gfm": "^4.0.1",
     "sonner": "^2.0.8",
     "tailwind-merge": "^2.6.0",
+    "tiptap-markdown": "^0.9.0",
     "vaul": "^1.1.2"
   },
   "devDependencies": {

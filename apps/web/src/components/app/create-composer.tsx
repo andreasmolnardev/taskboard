@@ -1,5 +1,5 @@
 import { offlineCollection, offlineRecurrence, waitForOfflineRecord } from '../../offline';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs';
 import { apiFetch } from '../../api/client';
@@ -273,8 +273,6 @@ export function CreateComposer({
   onOpenTask,
 }: Props) {
   const [form, setForm] = useState<Form>({});
-  const composerRef = useRef<HTMLDivElement>(null);
-  const [height, setHeight] = useState<number>();
   const [closing, setClosing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [newListName, setNewListName] = useState('');
@@ -335,14 +333,6 @@ export function CreateComposer({
       }).catch(() => set('error', 'Could not load reminders for this entry.'));
     }
   }, [editing, open]);
-  useLayoutEffect(() => {
-    if (!open || !composerRef.current) return;
-    const update = () => setHeight(composerRef.current?.scrollHeight);
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(composerRef.current);
-    return () => observer.disconnect();
-  }, [open, type, form]);
   if (!open && !closing) return null;
   const tabs = listOnly
     ? ['list', 'calendar']
@@ -776,9 +766,7 @@ export function CreateComposer({
       onAnimationEnd={finishClose}
     >
       <div
-        ref={composerRef}
         className={`composer create-modal ${type === 'task' ? 'task-sheet' : type === 'event' ? 'event-dialog' : ''}`}
-        style={{ height: height ? `${height}px` : undefined }}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="composer-header">

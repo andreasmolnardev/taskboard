@@ -145,4 +145,32 @@ describe('CreateComposer', () => {
     expect(html.indexOf('event-all-day-field')).toBeGreaterThan(html.indexOf('End'));
     expect(html.indexOf('event-all-day-field')).toBeLessThan(html.indexOf('Advanced options'));
   });
+
+  it.each(['list', 'calendar'] as const)(
+    'renders %s creation form items as single-column rows with suggested palette and custom color option',
+    (kind) => {
+      const html = renderToStaticMarkup(
+        <CreateComposer
+          open
+          listOnly={kind === 'list'}
+          taskEventOnly={false}
+          type={kind}
+          color="#3b6ea8"
+          onTypeChange={vi.fn()}
+          onClose={vi.fn()}
+          onCreated={vi.fn()}
+        />,
+      );
+
+      expect(html).not.toContain('md:grid-cols-2');
+      expect(html).toContain('grid gap-5');
+      expect(html).toContain('accent-picker accent-picker-start');
+      for (const label of ['Teal', 'Blue', 'Purple', 'Orange', 'Rose']) {
+        expect(html).toContain(`aria-label="${label}"`);
+      }
+      expect(html).toContain('aria-label="Choose a custom color"');
+      expect(html).toContain('type="color"');
+      expect(html.match(/>Color</g)?.length).toBe(1);
+    },
+  );
 });

@@ -37,6 +37,7 @@ export function ResourceForm({
   relationOptions = {},
   loadRelationOptions,
   fieldRenderers = [],
+  columns = 2,
   submitLabel = 'Save',
   uploadProgress,
   onSubmit,
@@ -48,6 +49,7 @@ export function ResourceForm({
   /** Optional remote lookup for large or access-controlled related resources. */
   loadRelationOptions?: (resourceId: string, query: string, signal: AbortSignal) => Promise<readonly RelationOption[]>;
   fieldRenderers?: readonly FieldRendererDefinition[];
+  columns?: 1 | 2;
   submitLabel?: string;
   uploadProgress?: number;
   onSubmit: (values: ResourceFormValues) => void | Promise<void>;
@@ -82,7 +84,7 @@ export function ResourceForm({
 
   return (
     <form className="grid gap-5" onSubmit={submit} noValidate>
-      <div className="grid gap-5 md:grid-cols-2">
+      <div className={columns === 1 ? 'grid gap-5' : 'grid gap-5 md:grid-cols-2'}>
         {resource.fields.filter((field) => !field.hidden).map((field) => (
           <ResourceField
             key={field.name}

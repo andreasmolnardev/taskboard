@@ -8,7 +8,6 @@ import {
   Download,
   Monitor,
   Moon,
-  Palette,
   Sun,
   Trash2,
   Upload,
@@ -28,6 +27,7 @@ import { Tabs, TabsList, TabsTrigger } from '../ui/tabs';
 import { createSettingsStore, useSettings } from '../../lib/slopstack';
 import { taskboardSettings } from '../../application';
 import { ContainerManager, type ManagedContainer } from '../container-manager';
+import { ColorPicker } from '../color-picker';
 import {
   accentColors,
   fontSizes,
@@ -1081,37 +1081,16 @@ export function SettingsTab({ onChanged }: { onChanged?: () => void }) {
                 <h2>Accent color</h2>
                 <p>Choose the color used for your Taskboard accents.</p>
               </div>
-              <div className="accent-picker" role="group" aria-label="Accent color">
-                {accentColors.map((color) => (
-                  <button
-                    key={color.value}
-                    className={accentColor === color.value ? 'active' : ''}
-                    style={{ backgroundColor: color.value }}
-                    onClick={() => {
-                      setAccentColor(color.value);
-                      void settingsStore.update({ accentColor: color.value });
-                    }}
-                    aria-label={color.name}
-                    aria-pressed={accentColor === color.value}
-                  />
-                ))}
-                <label
-                  className={`custom-color-picker ${!accentColors.some((color) => color.value === accentColor) ? 'active' : ''}`}
-                  style={{ backgroundColor: accentColor }}
-                  aria-label="Custom accent color"
-                >
-                  <Palette size={14} aria-hidden="true" />
-                  <input
-                    type="color"
-                    value={accentColor}
-                    onChange={(event) => {
-                      setAccentColor(event.target.value);
-                      void settingsStore.update({ accentColor: event.target.value });
-                    }}
-                    aria-label="Choose a custom accent color"
-                  />
-                </label>
-              </div>
+              <ColorPicker
+                value={accentColor}
+                onChange={(nextColor) => {
+                  setAccentColor(nextColor);
+                  void settingsStore.update({ accentColor: nextColor });
+                }}
+                ariaLabel="Accent color"
+                customAriaLabel="Custom accent color"
+                customInputAriaLabel="Choose a custom accent color"
+              />
             </div>
           </>
         )}

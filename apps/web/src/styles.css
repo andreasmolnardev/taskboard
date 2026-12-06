@@ -1920,6 +1920,9 @@ kbd {
   gap: 10px;
   flex-wrap: wrap;
 }
+.accent-picker.accent-picker-start {
+  justify-content: flex-start;
+}
 .accent-picker button,
 .custom-color-picker {
   width: 30px;

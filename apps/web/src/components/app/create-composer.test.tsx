@@ -102,7 +102,7 @@ describe('TaskListField', () => {
 });
 
 describe('CreateComposer', () => {
-  it('includes the + Create new option in the task list select', () => {
+  it('renders the task list select inline in the title row with + Create new', () => {
     const html = renderToStaticMarkup(
       <CreateComposer
         open
@@ -116,11 +116,13 @@ describe('CreateComposer', () => {
       />,
     );
 
-    expect(html).toContain('List');
+    expect(html).toContain('composer-title-row');
+    expect(html).toContain('composer-title-select');
+    expect(html).toContain('aria-label="List"');
     expect(html).toContain('+ Create new');
   });
 
-  it('includes the + Create new option in the event calendar select', () => {
+  it('renders the event calendar select in the title row and All day directly under datetime inputs', () => {
     const html = renderToStaticMarkup(
       <CreateComposer
         open
@@ -134,8 +136,13 @@ describe('CreateComposer', () => {
       />,
     );
 
-    expect(html).toContain('Calendar');
+    expect(html).toContain('composer-title-row');
+    expect(html).toContain('composer-title-select');
+    expect(html).toContain('aria-label="Calendar"');
     expect(html).toContain('+ Create new');
     expect(html).toContain('type="datetime-local"');
+    expect(html).toContain('event-all-day-field');
+    expect(html.indexOf('event-all-day-field')).toBeGreaterThan(html.indexOf('End'));
+    expect(html.indexOf('event-all-day-field')).toBeLessThan(html.indexOf('Advanced options'));
   });
 });

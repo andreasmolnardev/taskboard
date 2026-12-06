@@ -15,8 +15,10 @@ vi.mock('../../offline', () => ({
 
 import {
   CREATE_NEW_CALENDAR_VALUE,
+  CREATE_NEW_LIST_VALUE,
   CreateComposer,
   EventCalendarField,
+  TaskListField,
 } from './create-composer';
 
 describe('EventCalendarField', () => {
@@ -59,7 +61,65 @@ describe('EventCalendarField', () => {
   });
 });
 
+describe('TaskListField', () => {
+  const taskLists = [
+    { id: 'list-1', name: 'Tasks' },
+    { id: 'list-2', name: 'Groceries' },
+  ];
+
+  it('renders existing lists and + Create new without showing the name input', () => {
+    const html = renderToStaticMarkup(
+      <TaskListField
+        lists={taskLists}
+        value="list-1"
+        newListName=""
+        onChange={vi.fn()}
+        onNewListNameChange={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain('Tasks');
+    expect(html).toContain('Groceries');
+    expect(html).toContain(`value="${CREATE_NEW_LIST_VALUE}"`);
+    expect(html).toContain('+ Create new');
+    expect(html).not.toContain('New list name');
+  });
+
+  it('shows the new list name input when + Create new is selected', () => {
+    const html = renderToStaticMarkup(
+      <TaskListField
+        lists={taskLists}
+        value={CREATE_NEW_LIST_VALUE}
+        newListName="Errands"
+        onChange={vi.fn()}
+        onNewListNameChange={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain('New list name');
+    expect(html).toContain('value="Errands"');
+  });
+});
+
 describe('CreateComposer', () => {
+  it('includes the + Create new option in the task list select', () => {
+    const html = renderToStaticMarkup(
+      <CreateComposer
+        open
+        listOnly={false}
+        taskEventOnly={false}
+        type="task"
+        color="#3b6ea8"
+        onTypeChange={vi.fn()}
+        onClose={vi.fn()}
+        onCreated={vi.fn()}
+      />,
+    );
+
+    expect(html).toContain('List');
+    expect(html).toContain('+ Create new');
+  });
+
   it('includes the + Create new option in the event calendar select', () => {
     const html = renderToStaticMarkup(
       <CreateComposer

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { localToRecord, recordToLocal } from './create-composer.helpers';
+import { addOneHourLocal, localToRecord, recordToLocal } from './create-composer.helpers';
 
 describe('create composer date helpers', () => {
   it('converts compact iCalendar dates to valid date input values', () => {
@@ -31,5 +31,13 @@ describe('create composer date helpers', () => {
       local: '20260914T000000',
       mode: 'zoned',
     });
+  });
+
+  it('adds one hour to a datetime-local string with rollover handling', () => {
+    expect(addOneHourLocal('2026-09-14T09:30')).toBe('2026-09-14T10:30');
+    expect(addOneHourLocal('2026-09-14T23:30')).toBe('2026-09-15T00:30');
+    expect(addOneHourLocal('2026-12-31T23:15')).toBe('2027-01-01T00:15');
+    expect(addOneHourLocal('2026-09-14')).toBe('');
+    expect(addOneHourLocal('')).toBe('');
   });
 });

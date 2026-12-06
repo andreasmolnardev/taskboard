@@ -9,7 +9,7 @@ import { CreateFields } from '../create-fields';
 import { ResourceForm } from '../../lib/slopstack';
 import { calendarResource, listResource } from '../../resources/taskboard';
 import { taskboardColorField } from '../../application';
-import { localToRecord, recordToLocal } from './create-composer.helpers';
+import { addOneHourLocal, localToRecord, recordToLocal } from './create-composer.helpers';
 
 type Props = {
   open: boolean;
@@ -284,6 +284,7 @@ export function CreateComposer({
   const [reminderChoice, setReminderChoice] = useState(-15);
   const savingRef = useRef(false);
   const savedRecordId = useRef('');
+  const manualEndRef = useRef(false);
   const set = (key: string, value: string | boolean) =>
     setForm((current) => ({ ...current, [key]: value }));
 
@@ -294,6 +295,7 @@ export function CreateComposer({
     setNewListName('');
     setNewCalendarName('');
     const fields = (editing?.fields ?? {}) as Form;
+    manualEndRef.current = Boolean(fields.end_local || fields.end_date);
     const entryType = editing?.type ?? type;
     const defaultList = getActiveContainers(lists).find((container) => container.kind === 'list');
     const defaultCalendar = getActiveContainers(lists).find(
@@ -624,28 +626,71 @@ export function CreateComposer({
       setSaving(false);
     }
   };
-  const renderContainerSelect = (entryType: 'task' | 'event') => {
+  const renderTitleContainerSelect = (entryType: 'task' | 'event') => {
     const activeContainers = getActiveContainers(lists);
     if (entryType === 'event') {
+      const calendars = activeContainers.filter((container) => container.kind === 'calendar');
       return (
-        <EventCalendarField
-          calendars={activeContainers.filter((container) => container.kind === 'calendar')}
+        <select
+          className="composer-title-select"
+          aria-label="Calendar"
           value={String(form.calendar ?? '')}
-          newCalendarName={newCalendarName}
-          onChange={(value) => set('calendar', value)}
-          onNewCalendarNameChange={setNewCalendarName}
-        />
+          onChange={(event) => set('calendar', event.target.value)}
+        >
+          {calendars.map((calendar) => (
+            <option key={calendar.id} value={calendar.id}>
+              {calendar.name}
+            </option>
+          ))}
+          <option value={CREATE_NEW_CALENDAR_VALUE}>+ Create new</option>
+        </select>
       );
     }
+    const taskLists = activeContainers.filter((container) => container.kind === 'list');
     return (
-      <TaskListField
-        lists={activeContainers.filter((container) => container.kind === 'list')}
+      <select
+        className="composer-title-select"
+        aria-label="List"
         value={String(form.list ?? '')}
-        newListName={newListName}
-        onChange={(value) => set('list', value)}
-        onNewListNameChange={setNewListName}
-      />
+        onChange={(event) => set('list', event.target.value)}
+      >
+        {taskLists.map((list) => (
+          <option key={list.id} value={list.id}>
+            {list.name}
+          </option>
+        ))}
+        <option value={CREATE_NEW_LIST_VALUE}>+ Create new</option>
+      </select>
     );
+  };
+  const renderNewContainerInput = (entryType: 'task' | 'event') => {
+    if (entryType === 'event' && form.calendar === CREATE_NEW_CALENDAR_VALUE) {
+      return (
+        <label className="event-calendar-field">
+          New calendar name
+          <input
+            type="text"
+            value={newCalendarName}
+            placeholder="Calendar name"
+            onChange={(event) => setNewCalendarName(event.target.value)}
+          />
+        </label>
+      );
+    }
+    if (entryType === 'task' && form.list === CREATE_NEW_LIST_VALUE) {
+      return (
+        <label className="event-calendar-field">
+          New list name
+          <input
+            type="text"
+            value={newListName}
+            placeholder="List name"
+            onChange={(event) => setNewListName(event.target.value)}
+          />
+        </label>
+      );
+    }
+    return null;
   };
   const renderExtraFields = (entryType: 'task' | 'event') => (
     <div className="ical-fields">
@@ -679,16 +724,6 @@ export function CreateComposer({
             value={recordToLocal(form.due_local ?? form.due_date, false)}
             onChange={(e) => set('due_local', e.target.value)}
           />
-        </label>
-      )}
-      {entryType === 'event' && (
-        <label className="checkbox-field">
-          <input
-            type="checkbox"
-            checked={Boolean(form.all_day)}
-            onChange={(e) => set('all_day', e.target.checked)}
-          />{' '}
-          All day
         </label>
       )}
       <label>
@@ -789,6 +824,7 @@ export function CreateComposer({
               <CreateFields
                 title={String(form.title ?? '')}
                 setTitle={(value) => set('title', value)}
+                titleTrailing={renderTitleContainerSelect(entryType)}
                 description={String(form.description ?? '')}
                 setDescription={(value) => set('description', value)}
                 placeholder={entryType === 'task' ? 'What needs doing?' : 'What is happening?'}
@@ -796,24 +832,36 @@ export function CreateComposer({
               />
               {entryType === 'task' && (
                 <>
+                  {form.list === CREATE_NEW_LIST_VALUE && (
+                    <div className="ical-fields task-primary-fields">
+                      {renderNewContainerInput('task')}
+                    </div>
+                  )}
                   <ChecklistEditor
                     items={parseChecklist(form.checklist)}
                     onChange={(items) => set('checklist', JSON.stringify(items))}
                   />
-                  <div className="ical-fields task-primary-fields">
-                    {renderContainerSelect('task')}
-                  </div>
                 </>
               )}
               {entryType === 'event' && (
                 <div className="ical-fields event-primary-fields">
-                  {renderContainerSelect('event')}
+                  {renderNewContainerInput('event')}
                   <label>
                     Start
                     <input
                       type={form.all_day === true ? 'date' : 'datetime-local'}
                       value={recordToLocal(form.start_local ?? form.start_date, form.all_day === true)}
-                      onChange={(e) => set('start_local', e.target.value)}
+                      onChange={(e) => {
+                        const nextStart = e.target.value;
+                        setForm((current) => {
+                          const next: Form = { ...current, start_local: nextStart };
+                          if (current.all_day !== true && !manualEndRef.current) {
+                            const defaultEnd = addOneHourLocal(nextStart);
+                            if (defaultEnd) next.end_local = defaultEnd;
+                          }
+                          return next;
+                        });
+                      }}
                     />
                   </label>
                   <label>
@@ -821,8 +869,19 @@ export function CreateComposer({
                     <input
                       type={form.all_day === true ? 'date' : 'datetime-local'}
                       value={recordToLocal(form.end_local ?? form.end_date, form.all_day === true)}
-                      onChange={(e) => set('end_local', e.target.value)}
+                      onChange={(e) => {
+                        manualEndRef.current = Boolean(e.target.value);
+                        set('end_local', e.target.value);
+                      }}
                     />
+                  </label>
+                  <label className="checkbox-field event-all-day-field">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(form.all_day)}
+                      onChange={(e) => set('all_day', e.target.checked)}
+                    />{' '}
+                    All day
                   </label>
                 </div>
               )}

@@ -2112,15 +2112,38 @@ footer .sync-dot {
 .create-fields {
   margin-top: 12px;
 }
+.composer-title-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+}
 .composer-title {
+  flex: 1;
+  min-width: 0;
   width: 100%;
   border: 0;
-  border-bottom: 1px solid var(--border);
   background: transparent;
   color: var(--foreground);
   padding: 18px 0 13px;
   outline: 0;
   font-size: 18px;
+}
+.composer-title-select {
+  flex-shrink: 0;
+  max-width: 45%;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font-size: 16px;
+  padding: 4px 2px;
+  outline: 0;
+  cursor: pointer;
+}
+.composer-title-select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 .composer-description {
   width: 100%;
@@ -2233,6 +2256,10 @@ footer .sync-dot {
   justify-content: flex-start;
   gap: 8px;
   padding-top: 23px;
+}
+.ical-fields .event-all-day-field {
+  grid-column: 1 / -1;
+  padding-top: 0;
 }
 .ical-fields input[type='checkbox'] {
   accent-color: var(--primary);

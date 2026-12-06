@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ReactNode } from 'react';
 import { Palette } from 'lucide-react';
 import { accentColors, entries } from '../data';
 
@@ -7,6 +7,7 @@ const RichMarkdownEditor = lazy(() => import('./rich-markdown-editor'));
 type CreateFieldsProps = {
   title: string;
   setTitle: (value: string) => void;
+  titleTrailing?: ReactNode;
   description: string;
   setDescription: (value: string) => void;
   placeholder: string;
@@ -19,6 +20,7 @@ type CreateFieldsProps = {
 export function CreateFields({
   title,
   setTitle,
+  titleTrailing,
   description,
   setDescription,
   placeholder,
@@ -37,13 +39,16 @@ export function CreateFields({
     }));
   return (
     <div className="create-fields">
-      <input
-        autoFocus
-        className="composer-title"
-        placeholder={placeholder}
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-      />
+      <div className="composer-title-row">
+        <input
+          autoFocus
+          className="composer-title"
+          placeholder={placeholder}
+          value={title}
+          onChange={(event) => setTitle(event.target.value)}
+        />
+        {titleTrailing}
+      </div>
       <Suspense
         fallback={
           <textarea

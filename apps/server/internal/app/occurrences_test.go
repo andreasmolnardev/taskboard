@@ -145,6 +145,26 @@ func TestCalendarOccurrencesEnforcesGlobalLimit(t *testing.T) {
 	}
 }
 
+func TestCalendarOccurrencesRecurringOnlyWithoutSeriesReturnsEmpty(t *testing.T) {
+	testApp, owner, _ := newCalendarTestApp(t)
+	defer testApp.Cleanup()
+	addOccurrenceEvent(t, testApp, map[string]any{
+		"owner": owner.Id, "title": "One-off", "start_date": "2026-09-01 09:00:00.000Z",
+	})
+
+	items, err := calendarOccurrences(testApp, owner.Id, occurrenceParams{
+		Start: mustTime(t, "2026-09-01T00:00:00Z"),
+		End: mustTime(t, "2026-09-10T00:00:00Z"),
+		Max:  5000, RecurringOnly: true,
+	})
+	if err != nil {
+		t.Fatalf("recurring-only query without series returned an error: %v", err)
+	}
+	if len(items) != 0 {
+		t.Fatalf("got %d occurrences, want an empty result: %#v", len(items), items)
+	}
+}
+
 func TestCalendarOccurrencesSupportsRDateOnlyAndSkipsBadOneOff(t *testing.T) {
 	testApp, owner, calendar := newCalendarTestApp(t)
 	defer testApp.Cleanup()

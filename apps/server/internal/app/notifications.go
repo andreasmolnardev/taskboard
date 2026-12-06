@@ -149,7 +149,7 @@ func listRemindersRoute(event *core.RequestEvent) error {
 	}
 	result := make([]map[string]any, 0, len(records))
 	for _, record := range records {
-		result = append(result, map[string]any{"id": record.Id, "key": record.GetString("key"), "targetKind": record.GetString("target_kind"), "targetId": record.GetString("target_id"), "at": record.GetDateTime("at").String(), "offsetMinutes": record.GetInt("offset"), "dueAt": record.GetDateTime("due_at").String(), "channel": record.GetString("channel"), "status": record.GetString("status")})
+		result = append(result, map[string]any{"id": record.Id, "key": record.GetString("key"), "targetKind": record.GetString("target_kind"), "targetId": record.GetString("target_id"), "at": record.GetDateTime("at").String(), "offsetMinutes": int(time.Duration(record.GetInt("offset")) / time.Minute), "dueAt": record.GetDateTime("due_at").String(), "channel": record.GetString("channel"), "status": record.GetString("status")})
 	}
 	return event.JSON(http.StatusOK, result)
 }

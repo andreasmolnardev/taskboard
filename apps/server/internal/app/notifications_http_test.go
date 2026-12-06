@@ -45,7 +45,7 @@ func TestReminderListAndDeleteAreOwnerScoped(t *testing.T) {
 	otherToken := authToken(t, server, other.GetString("email"))
 	path := fmt.Sprintf("/api/reminders?targetKind=task&targetId=%s", todo.Id)
 	status, _, body := integrationRequest(t, server, http.MethodGet, path, "", bearerHeaders(ownerToken))
-	if status != http.StatusOK || !strings.Contains(body, first.Key) {
+	if status != http.StatusOK || !strings.Contains(body, first.Key) || !strings.Contains(body, `"offsetMinutes":-15`) {
 		t.Fatalf("reminder list status=%d body=%s", status, body)
 	}
 	status, _, _ = integrationRequest(t, server, http.MethodDelete, "/api/reminders/"+firstRecord.Id, "", bearerHeaders(otherToken))

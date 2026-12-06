@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -442,18 +443,72 @@ func importCalDAV(event *core.RequestEvent) error {
 	})
 }
 
+var allowPrivateCalDAVHosts bool
+
+func isBlockedCalDAVIP(ip net.IP) bool {
+	if ip == nil {
+		return true
+	}
+	if ip4 := ip.To4(); ip4 != nil {
+		// Block CGNAT 100.64.0.0/10 in addition to standard private/loopback/link-local ranges.
+		if ip4[0] == 100 && ip4[1] >= 64 && ip4[1] <= 127 {
+			return true
+		}
+	}
+	return ip.IsLoopback() ||
+		ip.IsPrivate() ||
+		ip.IsLinkLocalUnicast() ||
+		ip.IsLinkLocalMulticast() ||
+		ip.IsMulticast() ||
+		ip.IsUnspecified()
+}
+
 func parseCalDAVURL(raw string) (*url.URL, error) {
 	trimmed := strings.TrimSpace(raw)
 	parsed, err := url.Parse(trimmed)
 	if err != nil || parsed.Host == "" || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.User != nil {
 		return nil, errors.New("enter a valid http or https CalDAV URL without embedded credentials")
 	}
+	if !allowPrivateCalDAVHosts {
+		host := parsed.Hostname()
+		if ip := net.ParseIP(host); ip != nil && isBlockedCalDAVIP(ip) {
+			return nil, errors.New("CalDAV URL must not target a private, loopback, or link-local address")
+		}
+		if strings.EqualFold(host, "localhost") || strings.HasSuffix(strings.ToLower(host), ".localhost") {
+			return nil, errors.New("CalDAV URL must not target a private, loopback, or link-local address")
+		}
+	}
 	return parsed, nil
 }
 
 func newCalDAVHTTPClient(origin *url.URL, username, password string) *http.Client {
+	dialer := &net.Dialer{Timeout: 10 * time.Second}
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.DialContext = func(ctx context.Context, network, addr string) (net.Conn, error) {
+		if allowPrivateCalDAVHosts {
+			return dialer.DialContext(ctx, network, addr)
+		}
+		host, port, err := net.SplitHostPort(addr)
+		if err != nil {
+			return nil, err
+		}
+		ips, err := net.DefaultResolver.LookupIPAddr(ctx, host)
+		if err != nil {
+			return nil, err
+		}
+		for _, ipAddr := range ips {
+			if isBlockedCalDAVIP(ipAddr.IP) {
+				return nil, errors.New("CalDAV URL must not target a private, loopback, or link-local address")
+			}
+		}
+		if len(ips) == 0 {
+			return nil, errors.New("failed to resolve CalDAV host")
+		}
+		return dialer.DialContext(ctx, network, net.JoinHostPort(ips[0].IP.String(), port))
+	}
 	return &http.Client{
-		Timeout: calDAVRequestTimeout,
+		Timeout:   calDAVRequestTimeout,
+		Transport: transport,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
 			if len(via) >= 5 {
 				return errors.New("too many redirects")
@@ -461,8 +516,16 @@ func newCalDAVHTTPClient(origin *url.URL, username, password string) *http.Clien
 			if req.URL.Scheme != "http" && req.URL.Scheme != "https" {
 				return errors.New("unsupported redirect scheme")
 			}
-			if username != "" && strings.EqualFold(req.URL.Host, origin.Host) {
+			if !allowPrivateCalDAVHosts {
+				if ip := net.ParseIP(req.URL.Hostname()); ip != nil && isBlockedCalDAVIP(ip) {
+					return errors.New("CalDAV redirect must not target a private, loopback, or link-local address")
+				}
+			}
+			downgraded := strings.EqualFold(origin.Scheme, "https") && !strings.EqualFold(req.URL.Scheme, "https")
+			if username != "" && strings.EqualFold(req.URL.Host, origin.Host) && !downgraded {
 				req.Header.Set("Authorization", basicAuthHeader(username, password))
+			} else {
+				req.Header.Del("Authorization")
 			}
 			return nil
 		},

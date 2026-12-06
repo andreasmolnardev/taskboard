@@ -1251,6 +1251,7 @@ export function SettingsTab({ onChanged }: { onChanged?: () => void }) {
                     localStorage.setItem(weekStartStorageKey, 'sunday');
                     setWeekStart('sunday');
                     void settingsStore.update({ weekStart: 'sunday' });
+                    onChanged?.();
                   }}
                   aria-pressed={weekStart === 'sunday'}
                 >
@@ -1262,6 +1263,7 @@ export function SettingsTab({ onChanged }: { onChanged?: () => void }) {
                     localStorage.setItem(weekStartStorageKey, 'monday');
                     setWeekStart('monday');
                     void settingsStore.update({ weekStart: 'monday' });
+                    onChanged?.();
                   }}
                   aria-pressed={weekStart === 'monday'}
                 >

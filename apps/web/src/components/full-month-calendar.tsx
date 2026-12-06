@@ -61,7 +61,6 @@ export function FullMonthCalendar({
   return (
     <div className="full-month-calendar">
       <div className="full-month-heading">
-        <strong></strong>
         {['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
           .slice(weekStart)
           .concat(

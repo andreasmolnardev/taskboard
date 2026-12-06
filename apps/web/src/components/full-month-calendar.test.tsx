@@ -89,9 +89,22 @@ describe('FullMonthCalendar', () => {
       />,
     );
 
-    expect(html.indexOf('Mon')).toBeLessThan(html.indexOf('Sun'));
+    expect(html).toContain(
+      '<div class="full-month-heading"><strong>Monday</strong><strong>Tuesday</strong><strong>Wednesday</strong><strong>Thursday</strong><strong>Friday</strong><strong>Saturday</strong><strong>Sunday</strong></div>',
+    );
     expect(html).toContain('Prior Monday');
     expect(html).not.toContain('Prior Sunday');
+  });
+
+  it('aligns seven weekday headings starting on Sunday by default', () => {
+    vi.stubGlobal('localStorage', { getItem: vi.fn(() => 'sunday') });
+    const html = renderToStaticMarkup(
+      <FullMonthCalendar year={2026} month={11} entriesToShow={[]} onDayClick={() => undefined} />,
+    );
+
+    expect(html).toContain(
+      '<div class="full-month-heading"><strong>Sunday</strong><strong>Monday</strong><strong>Tuesday</strong><strong>Wednesday</strong><strong>Thursday</strong><strong>Friday</strong><strong>Saturday</strong></div>',
+    );
   });
 });
 

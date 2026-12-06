@@ -63,7 +63,7 @@ export function CalendarTab({
   onEdit,
   initialMonth,
 }: {
-  onDayClick: () => void;
+  onDayClick: (date: Date) => void;
   onEdit: (entry: Entry) => void;
   initialMonth?: string;
 }) {

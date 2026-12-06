@@ -18,6 +18,7 @@ type Props = {
   type: string;
   color: string;
   editing?: Entry | null;
+  initialDate?: string | null;
   onTypeChange: (type: string) => void;
   onClose: () => void;
   onCreated: () => void;
@@ -267,6 +268,7 @@ export function CreateComposer({
   type,
   color,
   editing,
+  initialDate,
   onTypeChange,
   onClose,
   onCreated,
@@ -299,10 +301,13 @@ export function CreateComposer({
     const defaultCalendar = getActiveContainers(lists).find(
       (container) => container.kind === 'calendar',
     );
+    const defaultStartLocal = !editing && initialDate ? `${initialDate}T00:00` : '';
+    const defaultEndLocal = defaultStartLocal ? addOneHourLocal(defaultStartLocal) : '';
     setForm({
       title: editing?.title ?? '',
       description: editing?.description ?? '',
       checklist: JSON.stringify(fields.checklist ?? []),
+      ...(defaultStartLocal ? { start_local: defaultStartLocal, end_local: defaultEndLocal } : {}),
       ...fields,
       repeat: fields.repeat ?? repeatFromRule(fields.rrule),
       recurrence_scope: editing?.masterId ? 'occurrence' : 'series',
@@ -332,7 +337,7 @@ export function CreateComposer({
         setReminderOffsets(records.map((item) => item.offsetMinutes));
       }).catch(() => set('error', 'Could not load reminders for this entry.'));
     }
-  }, [editing, open]);
+  }, [editing, initialDate, open]);
   if (!open && !closing) return null;
   const tabs = listOnly
     ? ['list', 'calendar']

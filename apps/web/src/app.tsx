@@ -17,7 +17,7 @@ import { FileRouteOutlet, resolveFileRoute, resolveView, runAction, useAuthentic
 import { TaskboardViewsProvider } from './views/taskboard-views';
 import { createTaskAction, taskboardApplication } from './application';
 import { pb } from './api/pocketbase';
-import { accentColors, entries, fontSizes, getActiveContainers, lists, type Entry } from './data';
+import { accentColors, entries, fontSizes, formatDateKey, getActiveContainers, lists, type Entry } from './data';
 import { SearchTab } from './components/tabs/search-tab';
 import { AuthScreen } from './components/app/auth-screen';
 import { AdminSsoPage } from './components/app/admin-sso-page';
@@ -85,6 +85,7 @@ export function App() {
   const [listOnlyComposer, setListOnlyComposer] = useState(false);
   const [taskEventOnlyComposer, setTaskEventOnlyComposer] = useState(false);
   const [editingEntry, setEditingEntry] = useState<import('./data').Entry | null>(null);
+  const [initialDate, setInitialDate] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [dataError, setDataError] = useState('');
   const [offlineReadyUser, setOfflineReadyUser] = useState('');
@@ -181,6 +182,7 @@ export function App() {
     setDataError('');
     setComposerOpen(false);
     setEditingEntry(null);
+    setInitialDate(null);
     setListOnlyComposer(false);
     setTaskEventOnlyComposer(false);
   }, [authUserId]);
@@ -188,6 +190,7 @@ export function App() {
     const openCreate = (event: Event) => {
       const type = (event as CustomEvent<{ type?: string }>).detail?.type ?? 'task';
       setEditingEntry(null);
+      setInitialDate(null);
       setCreateType(type);
       setListOnlyComposer(false);
       setTaskEventOnlyComposer(false);
@@ -465,6 +468,7 @@ export function App() {
       if (!typing && !event.metaKey && !event.ctrlKey && !event.altKey && event.key.toLowerCase() === 'n') {
         event.preventDefault();
         setEditingEntry(null);
+        setInitialDate(null);
         setCreateType('task');
         setListOnlyComposer(false);
         setTaskEventOnlyComposer(false);
@@ -493,6 +497,7 @@ export function App() {
   if (pathname === '/admin/sso') return <AdminSsoPage />;
   const editEntry = (entry: import('./data').Entry) => {
     setEditingEntry(entry);
+    setInitialDate(null);
     setCreateType(entry.type);
     setListOnlyComposer(false);
     setTaskEventOnlyComposer(true);
@@ -506,6 +511,7 @@ export function App() {
     onEdit: editEntry,
     onAddList: () => {
       setEditingEntry(null);
+      setInitialDate(null);
       setCreateType('list');
       setListOnlyComposer(true);
       setTaskEventOnlyComposer(false);
@@ -517,9 +523,10 @@ export function App() {
         search: { month: `${year}-${String(month + 1).padStart(2, '0')}` },
       });
     },
-    onOpenDay: () => {
+    onOpenDay: (date: Date) => {
       setEditingEntry(null);
-      setCreateType('task');
+      setInitialDate(formatDateKey(date));
+      setCreateType('event');
       setListOnlyComposer(false);
       setTaskEventOnlyComposer(true);
       setComposerOpen(true);
@@ -578,6 +585,7 @@ export function App() {
           const entry = entries.find((item) => item.id === result.id);
           if (entry) {
             setEditingEntry(entry);
+            setInitialDate(null);
             setCreateType(entry.type);
             setListOnlyComposer(false);
             setTaskEventOnlyComposer(true);
@@ -620,6 +628,7 @@ export function App() {
         type={createType}
         color={createColor}
         editing={editingEntry}
+        initialDate={initialDate}
         onTypeChange={setCreateType}
         onOpenTask={(taskId) => {
           const target = entries.find((item) => (item.masterId ?? item.id) === taskId);
@@ -628,11 +637,13 @@ export function App() {
         onClose={() => {
           setComposerOpen(false);
           setEditingEntry(null);
+          setInitialDate(null);
           setListOnlyComposer(false);
           setTaskEventOnlyComposer(false);
         }}
         onCreated={() => {
           setEditingEntry(null);
+          setInitialDate(null);
           setListOnlyComposer(false);
           setTaskEventOnlyComposer(false);
           setRefreshKey((key) => key + 1);

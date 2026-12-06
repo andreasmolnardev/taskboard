@@ -12,7 +12,7 @@ export type TaskboardViewBindings = {
   onEdit: (entry: Entry) => void;
   onAddList: () => void;
   onOpenMonth: (year: number, month: number) => void;
-  onOpenDay: () => void;
+  onOpenDay: (date: Date) => void;
 };
 
 const Bindings = createContext<TaskboardViewBindings | null>(null);

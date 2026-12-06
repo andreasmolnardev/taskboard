@@ -111,7 +111,9 @@ describe('formatEntryRange', () => {
       type: 'event',
       date: '2026-06-15',
       time: '09:00',
-      listId: 'cal-1',
+      containerId: 'cal-1',
+      list: 'Calendar',
+      color: '#123456',
       fields: {
         start_date: startDate.toISOString(),
         end_date: endDate.toISOString(),

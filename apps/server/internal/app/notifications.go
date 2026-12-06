@@ -88,9 +88,9 @@ func EnsureNotificationCollections(app core.App) error {
 		}
 		collection.ListRule = &ownerRule
 		collection.ViewRule = &ownerRule
-		collection.CreateRule = &ownerRule
-		collection.UpdateRule = &ownerRule
-		collection.DeleteRule = &ownerRule
+		collection.CreateRule = nil
+		collection.UpdateRule = nil
+		collection.DeleteRule = nil
 		for _, index := range definition.indexes {
 			if collection.GetIndex(index.name) == "" {
 				collection.AddIndex(index.name, index.unique, index.columns, "")

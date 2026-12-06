@@ -2,6 +2,10 @@ package app
 
 import (
 	"context"
+	"crypto/aes"
+	"crypto/cipher"
+	"crypto/rand"
+	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
 	"encoding/xml"
@@ -10,24 +14,248 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"path"
 	"strings"
 	"time"
 
 	ical "github.com/emersion/go-ical"
+	"github.com/pocketbase/dbx"
 	"github.com/pocketbase/pocketbase/core"
 )
 
 const (
-	calDAVRequestTimeout = 30 * time.Second
-	maxCalDAVDiscoverXML = 4 << 20
-	maxCalDAVSources     = 50
+	calDAVRequestTimeout   = 30 * time.Second
+	maxCalDAVDiscoverXML   = 4 << 20
+	maxCalDAVSources       = 50
+	calDAVEncryptionKeyEnv = "TASKBOARD_CALDAV_ENCRYPTION_KEY"
 )
 
-type calDAVDiscoverRequest struct {
+func EnsureCalDAVAccounts(app core.App) error {
+	c, err := app.FindCollectionByNameOrId("caldav_accounts")
+	if err != nil {
+		c = core.NewBaseCollection("caldav_accounts")
+	}
+	for _, field := range []core.Field{
+		&core.TextField{Name: "owner", Required: true},
+		&core.TextField{Name: "name", Required: true},
+		&core.TextField{Name: "url", Required: true},
+		&core.TextField{Name: "username"},
+		&core.TextField{Name: "password_enc"},
+	} {
+		if c.Fields.GetByName(field.GetName()) == nil {
+			c.Fields.Add(field)
+		}
+	}
+	ownerRule := "@request.auth.id = owner"
+	c.ListRule = &ownerRule
+	c.ViewRule = &ownerRule
+	c.CreateRule = &ownerRule
+	c.UpdateRule = &ownerRule
+	c.DeleteRule = &ownerRule
+	return app.Save(c)
+}
+
+func calDAVEncryptionKey() ([]byte, error) {
+	raw := strings.TrimSpace(os.Getenv(calDAVEncryptionKeyEnv))
+	if raw == "" {
+		return nil, fmt.Errorf("%s environment variable is required to save CalDAV passwords", calDAVEncryptionKeyEnv)
+	}
+	sum := sha256.Sum256([]byte(raw))
+	return sum[:], nil
+}
+
+func encryptCalDAVPassword(plaintext string) (string, error) {
+	if plaintext == "" {
+		return "", nil
+	}
+	key, err := calDAVEncryptionKey()
+	if err != nil {
+		return "", err
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return "", err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+	nonce := make([]byte, gcm.NonceSize())
+	if _, err := io.ReadFull(rand.Reader, nonce); err != nil {
+		return "", err
+	}
+	sealed := gcm.Seal(nonce, nonce, []byte(plaintext), nil)
+	return base64.StdEncoding.EncodeToString(sealed), nil
+}
+
+func decryptCalDAVPassword(encoded string) (string, error) {
+	if encoded == "" {
+		return "", nil
+	}
+	key, err := calDAVEncryptionKey()
+	if err != nil {
+		return "", err
+	}
+	raw, err := base64.StdEncoding.DecodeString(encoded)
+	if err != nil {
+		return "", errors.New("could not decode stored CalDAV password")
+	}
+	block, err := aes.NewCipher(key)
+	if err != nil {
+		return "", err
+	}
+	gcm, err := cipher.NewGCM(block)
+	if err != nil {
+		return "", err
+	}
+	if len(raw) < gcm.NonceSize() {
+		return "", errors.New("stored CalDAV password is corrupted")
+	}
+	nonce, ciphertext := raw[:gcm.NonceSize()], raw[gcm.NonceSize():]
+	plaintext, err := gcm.Open(nil, nonce, ciphertext, nil)
+	if err != nil {
+		return "", errors.New("could not decrypt stored CalDAV password (check TASKBOARD_CALDAV_ENCRYPTION_KEY)")
+	}
+	return string(plaintext), nil
+}
+
+type calDAVAccountSummary struct {
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	URL         string `json:"url"`
+	Username    string `json:"username"`
+	HasPassword bool   `json:"hasPassword"`
+}
+
+type calDAVAccountCreateRequest struct {
+	Name     string `json:"name"`
 	URL      string `json:"url"`
 	Username string `json:"username"`
 	Password string `json:"password"`
+}
+
+func listCalDAVAccounts(event *core.RequestEvent) error {
+	if event.Auth == nil {
+		return event.UnauthorizedError("authentication required", nil)
+	}
+	if err := EnsureCalDAVAccounts(event.App); err != nil {
+		return event.InternalServerError("could not load CalDAV accounts", err)
+	}
+	records, err := event.App.FindRecordsByFilter("caldav_accounts", "owner = {:owner}", "name", 100, 0, dbx.Params{"owner": event.Auth.Id})
+	if err != nil {
+		return event.InternalServerError("could not list CalDAV accounts", err)
+	}
+	accounts := make([]calDAVAccountSummary, 0, len(records))
+	for _, rec := range records {
+		accounts = append(accounts, calDAVAccountSummary{
+			ID:          rec.Id,
+			Name:        rec.GetString("name"),
+			URL:         rec.GetString("url"),
+			Username:    rec.GetString("username"),
+			HasPassword: rec.GetString("password_enc") != "",
+		})
+	}
+	_, keyErr := calDAVEncryptionKey()
+	return event.JSON(http.StatusOK, map[string]any{
+		"accounts":             accounts,
+		"encryptionConfigured": keyErr == nil,
+	})
+}
+
+func createCalDAVAccount(event *core.RequestEvent) error {
+	if event.Auth == nil {
+		return event.UnauthorizedError("authentication required", nil)
+	}
+	var input calDAVAccountCreateRequest
+	if err := json.NewDecoder(http.MaxBytesReader(event.Response, event.Request.Body, 16<<10)).Decode(&input); err != nil {
+		return event.BadRequestError("invalid account request", err)
+	}
+	rec, err := saveCalDAVAccountRecord(event.App, event.Auth.Id, input.Name, input.URL, input.Username, input.Password)
+	if err != nil {
+		return event.BadRequestError(err.Error(), nil)
+	}
+	return event.JSON(http.StatusOK, calDAVAccountSummary{
+		ID:          rec.Id,
+		Name:        rec.GetString("name"),
+		URL:         rec.GetString("url"),
+		Username:    rec.GetString("username"),
+		HasPassword: rec.GetString("password_enc") != "",
+	})
+}
+
+func deleteCalDAVAccount(event *core.RequestEvent) error {
+	if event.Auth == nil {
+		return event.UnauthorizedError("authentication required", nil)
+	}
+	if err := EnsureCalDAVAccounts(event.App); err != nil {
+		return event.InternalServerError("could not load CalDAV accounts", err)
+	}
+	id := strings.TrimSpace(event.Request.PathValue("id"))
+	rec, err := event.App.FindRecordById("caldav_accounts", id)
+	if err != nil || rec.GetString("owner") != event.Auth.Id {
+		return event.NotFoundError("CalDAV account not found", nil)
+	}
+	if err := event.App.Delete(rec); err != nil {
+		return event.InternalServerError("could not delete CalDAV account", err)
+	}
+	return event.JSON(http.StatusOK, map[string]bool{"deleted": true})
+}
+
+func saveCalDAVAccountRecord(app core.App, userID, name, rawURL, username, password string) (*core.Record, error) {
+	parsed, err := parseCalDAVURL(rawURL)
+	if err != nil {
+		return nil, err
+	}
+	encPassword, err := encryptCalDAVPassword(password)
+	if err != nil {
+		return nil, err
+	}
+	if err := EnsureCalDAVAccounts(app); err != nil {
+		return nil, errors.New("could not load CalDAV accounts collection")
+	}
+	collection, err := app.FindCollectionByNameOrId("caldav_accounts")
+	if err != nil {
+		return nil, errors.New("could not load CalDAV accounts collection")
+	}
+	displayName := strings.TrimSpace(name)
+	if displayName == "" {
+		displayName = parsed.Host
+	}
+	rec := core.NewRecord(collection)
+	rec.Set("owner", userID)
+	rec.Set("name", displayName)
+	rec.Set("url", parsed.String())
+	rec.Set("username", strings.TrimSpace(username))
+	rec.Set("password_enc", encPassword)
+	if err := app.Save(rec); err != nil {
+		return nil, errors.New("could not save CalDAV account")
+	}
+	return rec, nil
+}
+
+func loadCalDAVAccountCredentials(app core.App, userID, accountID string) (rawURL, username, password string, err error) {
+	if err := EnsureCalDAVAccounts(app); err != nil {
+		return "", "", "", errors.New("could not load CalDAV accounts")
+	}
+	rec, err := app.FindRecordById("caldav_accounts", strings.TrimSpace(accountID))
+	if err != nil || rec.GetString("owner") != userID {
+		return "", "", "", errors.New("saved CalDAV account not found")
+	}
+	password, err = decryptCalDAVPassword(rec.GetString("password_enc"))
+	if err != nil {
+		return "", "", "", err
+	}
+	return rec.GetString("url"), rec.GetString("username"), password, nil
+}
+
+type calDAVDiscoverRequest struct {
+	AccountID   string `json:"accountId,omitempty"`
+	URL         string `json:"url"`
+	Username    string `json:"username"`
+	Password    string `json:"password"`
+	SaveAccount bool   `json:"saveAccount,omitempty"`
+	AccountName string `json:"accountName,omitempty"`
 }
 
 type calDAVDiscoveredCalendar struct {
@@ -39,13 +267,15 @@ type calDAVDiscoveredCalendar struct {
 }
 
 type calDAVDiscoverResponse struct {
+	AccountID string                     `json:"accountId,omitempty"`
 	Calendars []calDAVDiscoveredCalendar `json:"calendars"`
 }
 
 type calDAVImportRequest struct {
-	Username string                    `json:"username"`
-	Password string                    `json:"password"`
-	Sources  []calDAVImportSourceInput `json:"sources"`
+	AccountID string                    `json:"accountId,omitempty"`
+	Username  string                    `json:"username"`
+	Password  string                    `json:"password"`
+	Sources   []calDAVImportSourceInput `json:"sources"`
 }
 
 type calDAVImportSourceInput struct {
@@ -85,19 +315,35 @@ func discoverCalDAV(event *core.RequestEvent) error {
 	if err := json.NewDecoder(http.MaxBytesReader(event.Response, event.Request.Body, 16<<10)).Decode(&input); err != nil {
 		return event.BadRequestError("invalid discovery request", err)
 	}
-	parsed, err := parseCalDAVURL(input.URL)
+	rawURL, username, password := input.URL, input.Username, input.Password
+	accountID := strings.TrimSpace(input.AccountID)
+	if accountID != "" {
+		var err error
+		rawURL, username, password, err = loadCalDAVAccountCredentials(event.App, event.Auth.Id, accountID)
+		if err != nil {
+			return event.BadRequestError(err.Error(), nil)
+		}
+	}
+	parsed, err := parseCalDAVURL(rawURL)
 	if err != nil {
 		return event.BadRequestError(err.Error(), nil)
 	}
-	client := newCalDAVHTTPClient(parsed, input.Username, input.Password)
-	calendars, err := discoverCalDAVCalendars(event.Request.Context(), client, parsed, input.Username, input.Password)
+	client := newCalDAVHTTPClient(parsed, username, password)
+	calendars, err := discoverCalDAVCalendars(event.Request.Context(), client, parsed, username, password)
 	if err != nil {
 		return event.BadRequestError(err.Error(), nil)
 	}
 	if len(calendars) == 0 {
 		return event.BadRequestError("no CalDAV calendars found at that URL", nil)
 	}
-	return event.JSON(http.StatusOK, calDAVDiscoverResponse{Calendars: calendars})
+	if accountID == "" && input.SaveAccount {
+		rec, err := saveCalDAVAccountRecord(event.App, event.Auth.Id, input.AccountName, parsed.String(), username, password)
+		if err != nil {
+			return event.BadRequestError(err.Error(), nil)
+		}
+		accountID = rec.Id
+	}
+	return event.JSON(http.StatusOK, calDAVDiscoverResponse{AccountID: accountID, Calendars: calendars})
 }
 
 func importCalDAV(event *core.RequestEvent) error {
@@ -113,6 +359,15 @@ func importCalDAV(event *core.RequestEvent) error {
 	}
 	if len(input.Sources) > maxCalDAVSources {
 		return event.BadRequestError(fmt.Sprintf("too many calendars selected (max %d)", maxCalDAVSources), nil)
+	}
+
+	username, password := input.Username, input.Password
+	if strings.TrimSpace(input.AccountID) != "" {
+		var err error
+		_, username, password, err = loadCalDAVAccountCredentials(event.App, event.Auth.Id, input.AccountID)
+		if err != nil {
+			return event.BadRequestError(err.Error(), nil)
+		}
 	}
 
 	results := make([]calDAVImportSourceResult, 0, len(input.Sources))
@@ -139,7 +394,7 @@ func importCalDAV(event *core.RequestEvent) error {
 			continue
 		}
 
-		client := newCalDAVHTTPClient(parsed, input.Username, input.Password)
+		client := newCalDAVHTTPClient(parsed, username, password)
 
 		if source.Events != nil {
 			calID, err := resolveOrCreateContainer(event.App, event.Auth.Id, "calendars", source.Events, res.Name)
@@ -149,7 +404,7 @@ func importCalDAV(event *core.RequestEvent) error {
 				continue
 			}
 			res.CalendarID = calID
-			count, err := fetchAndImportCalDAVComponent(event.Request.Context(), client, event.App, event.Auth.Id, parsed, input.Username, input.Password, ical.CompEvent, calID)
+			count, err := fetchAndImportCalDAVComponent(event.Request.Context(), client, event.App, event.Auth.Id, parsed, username, password, ical.CompEvent, calID)
 			if err != nil {
 				res.Error = err.Error()
 				results = append(results, res)
@@ -167,7 +422,7 @@ func importCalDAV(event *core.RequestEvent) error {
 				continue
 			}
 			res.ListID = listID
-			count, err := fetchAndImportCalDAVComponent(event.Request.Context(), client, event.App, event.Auth.Id, parsed, input.Username, input.Password, ical.CompToDo, listID)
+			count, err := fetchAndImportCalDAVComponent(event.Request.Context(), client, event.App, event.Auth.Id, parsed, username, password, ical.CompToDo, listID)
 			if err != nil {
 				res.Error = err.Error()
 				results = append(results, res)

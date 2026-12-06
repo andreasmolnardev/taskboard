@@ -309,4 +309,63 @@ END:VCALENDAR</c:calendar-data></d:prop>
 	}); err == nil {
 		t.Fatal("expected error for unauthenticated request")
 	}
+
+	// 6. Saved encrypted CalDAV account: fails without key, succeeds with key, never stores plaintext
+	t.Setenv(calDAVEncryptionKeyEnv, "")
+	if _, err := callJSON(discoverCalDAV, user, calDAVDiscoverRequest{
+		URL:         remote.URL + "/dav/",
+		Username:    "alice",
+		Password:    "secret",
+		SaveAccount: true,
+		AccountName: "Homelab Nextcloud",
+	}); err == nil {
+		t.Fatal("expected error saving password without TASKBOARD_CALDAV_ENCRYPTION_KEY")
+	}
+
+	t.Setenv(calDAVEncryptionKeyEnv, "super-secret-homelab-key")
+	rec, err = callJSON(discoverCalDAV, user, calDAVDiscoverRequest{
+		URL:         remote.URL + "/dav/",
+		Username:    "alice",
+		Password:    "secret",
+		SaveAccount: true,
+		AccountName: "Homelab Nextcloud",
+	})
+	if err != nil {
+		t.Fatalf("discover + saveAccount failed: %v", err)
+	}
+	var savedDiscResp calDAVDiscoverResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &savedDiscResp); err != nil {
+		t.Fatal(err)
+	}
+	if savedDiscResp.AccountID == "" {
+		t.Fatal("expected saved accountId in discover response")
+	}
+	storedRec, err := testApp.FindRecordById("caldav_accounts", savedDiscResp.AccountID)
+	if err != nil {
+		t.Fatalf("find saved caldav_accounts record: %v", err)
+	}
+	if enc := storedRec.GetString("password_enc"); enc == "" || enc == "secret" || strings.Contains(enc, "secret") {
+		t.Fatalf("expected encrypted password_enc, got %q", enc)
+	}
+
+	// Discover and import using saved accountId (no password sent in request)
+	rec, err = callJSON(discoverCalDAV, user, calDAVDiscoverRequest{
+		AccountID: savedDiscResp.AccountID,
+	})
+	if err != nil {
+		t.Fatalf("discover by accountId failed: %v", err)
+	}
+	rec, err = callJSON(importCalDAV, user, calDAVImportRequest{
+		AccountID: savedDiscResp.AccountID,
+		Sources: []calDAVImportSourceInput{
+			{
+				URL:    discResp.Calendars[0].URL,
+				Name:   "Work",
+				Events: &calDAVImportTargetSpec{TargetID: existingCal.Id},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("import by accountId failed: %v", err)
+	}
 }

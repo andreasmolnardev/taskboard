@@ -1,7 +1,9 @@
 package app
 
 import (
+	"encoding/json"
 	"errors"
+	"net/http"
 	"net/url"
 	"testing"
 	"time"
@@ -262,4 +264,54 @@ func mustTime(t *testing.T, value string) time.Time {
 		t.Fatal(err)
 	}
 	return parsed
+}
+
+func TestRecurrenceOverridePartialValuesPreservesMasterFields(t *testing.T) {
+	server := newHTTPIntegrationServer(t)
+	user := integrationUser(t, server.app, "override-partial@example.test")
+	token := authToken(t, server, user.GetString("email"))
+	cal := integrationRecord(t, server.app, "calendars", map[string]any{"owner": user.Id, "name": "Work"})
+	start := time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
+	master := integrationRecord(t, server.app, "events", map[string]any{
+		"owner":       user.Id,
+		"calendar":    cal.Id,
+		"title":       "Daily Standup",
+		"description": "Team sync",
+		"location":    "Room A",
+		"start_date":  start,
+		"end_date":    start.Add(30 * time.Minute),
+		"rrule":       "FREQ=DAILY;COUNT=5",
+		"uid":         "standup-partial-1",
+	})
+
+	status, _, body := integrationRequest(
+		t,
+		server,
+		http.MethodPost,
+		"/api/calendar/occurrences/"+master.Id+"/override",
+		`{"recurrenceId":"2026-06-02T09:00:00Z","values":{"title":"Moved Standup"}}`,
+		bearerHeaders(token),
+	)
+	if status != http.StatusOK {
+		t.Fatalf("partial override status=%d body=%s", status, body)
+	}
+	var resp struct {
+		ID string `json:"id"`
+	}
+	if err := json.Unmarshal([]byte(body), &resp); err != nil || resp.ID == "" {
+		t.Fatalf("invalid override response: %s", body)
+	}
+	override, err := server.app.FindRecordById("events", resp.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if override.GetString("title") != "Moved Standup" {
+		t.Fatalf("expected overridden title, got %q", override.GetString("title"))
+	}
+	if override.GetString("description") != "Team sync" || override.GetString("location") != "Room A" {
+		t.Fatalf("expected master description/location preserved, got %q / %q", override.GetString("description"), override.GetString("location"))
+	}
+	if override.GetDateTime("start_date").IsZero() {
+		t.Fatalf("expected start_date to be populated from master")
+	}
 }

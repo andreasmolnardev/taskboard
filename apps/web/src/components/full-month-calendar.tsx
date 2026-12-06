@@ -17,12 +17,13 @@ function isAllDayEvent(entry: Entry) {
   return entry.type === 'event' && entry.fields?.all_day === true;
 }
 
-function formatEntryRange(entry: Entry) {
+export function formatEntryRange(entry: Entry) {
   const start = formatEntryTime(entry);
   if (!start || isAllDayEvent(entry)) return isAllDayEvent(entry) ? 'All day' : 'No time set';
-  const endValue = String(entry.fields?.end_date ?? '').match(/T(\d{2}:\d{2})/);
-  if (!endValue) return start;
-  const end = new Date(`${entry.date}T${endValue[1]}:00`);
+  const rawEnd = String(entry.fields?.end_date ?? '').trim();
+  if (!rawEnd) return start;
+  const end = new Date(rawEnd);
+  if (Number.isNaN(end.getTime())) return start;
   return `${start} – ${new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(end)}`;
 }
 

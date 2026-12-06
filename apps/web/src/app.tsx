@@ -26,8 +26,8 @@ import { NotificationsPopover } from './components/app/notifications-popover';
 import { applyCustomTheme, readCustomTheme } from './theme';
 import { fileRouteModules, fileRoutes } from './route-definitions';
 
-function compactLocalParts(value: unknown) {
-  const match = String(value ?? '').match(/^(\\d{4})(\\d{2})(\\d{2})(?:T(\\d{2})(\\d{2}))?/);
+export function compactLocalParts(value: unknown) {
+  const match = String(value ?? '').match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/);
   if (!match) return null;
   return {
     date: `${match[1]}-${match[2]}-${match[3]}`,

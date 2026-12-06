@@ -27,6 +27,7 @@ apps/
 ## Boundaries & Data Flow
 
 - **Backend (`apps/server`)**: `cmd/taskboard/main.go` loads `TASKBOARD_*` (fallback `SLOPSTACK_*`) env config, boots PocketBase, runs `pb_migrations` + `EnsureCollections` repair hooks, registers HTTP/DAV/MCP/Huma OpenAPI routes, and schedules encrypted backups + reminders.
+- **CalDAV Import (`apps/server/internal/app/caldav_import.go`)**: Repeatable manual import (`/api/calendars/caldav/discover`, `/api/calendars/import-caldav`, `/api/calendars/caldav/accounts`) with `VEVENT`/`VTODO` UID upserts and optional saved accounts in `caldav_accounts` (passwords AES-256-GCM encrypted via `TASKBOARD_CALDAV_ENCRYPTION_KEY`).
 - **API Contract**: Huma exports `openapi/openapi.json` (`pnpm generate:api`); `@hey-api/openapi-ts` generates `apps/web/src/api/generated/` (`pnpm generate:client`, gitignored — never edit manually).
 - **Frontend (`apps/web`)**: Uses TanStack Router (file-based route definitions), TanStack Query, PocketBase JS SDK, and Slopstack runtime primitives. Includes PWA offline sync (`src/offline/`).
 - **Persistence**: Embedded SQLite via PocketBase (`apps/server/pb_data/` in dev; `/app/pb_data` mounted on `slopstack-data` volume in Docker).

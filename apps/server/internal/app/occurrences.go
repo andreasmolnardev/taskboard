@@ -96,6 +96,7 @@ func recurrenceOverrideRoute(event *core.RequestEvent) error {
 	action := "update"
 	if record.IsNew() {
 		action = "create"
+		applyRecurrenceValues(record, master, nil)
 	}
 	applyRecurrenceValues(record, master, input.Values)
 	record.Set("recurrence_cancelled", false)

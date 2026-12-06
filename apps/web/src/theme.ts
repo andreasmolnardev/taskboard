@@ -123,26 +123,27 @@ const variableMap: Record<string, string> = {
   border: 'border',
   soft: 'surfaceRaised',
   primary: 'accentForeground',
-  primaryDark: 'accent',
+  'primary-dark': 'accent',
   accent: 'accentSurface',
   sidebar: 'sidebar',
   input: 'input',
   ring: 'focus',
   secondary: 'secondary',
-  secondaryForeground: 'secondaryForeground',
-  mutedForeground: 'mutedForeground',
-  accentForeground: 'accentSurfaceForeground',
+  'secondary-foreground': 'secondaryForeground',
+  'muted-foreground': 'mutedForeground',
+  'accent-foreground': 'accentSurfaceForeground',
   destructive: 'error',
-  destructiveForeground: 'errorForeground',
+  'destructive-foreground': 'errorForeground',
   popover: 'surfaceOverlay',
-  popoverForeground: 'text',
-  sidebarForeground: 'sidebarForeground',
-  sidebarBorder: 'sidebarBorder',
+  'popover-foreground': 'text',
+  'sidebar-foreground': 'sidebarForeground',
+  'sidebar-border': 'sidebarBorder',
 };
 
 export function applyCustomTheme(theme: CustomTheme | null) {
   const root = document.documentElement;
   for (const variable of Object.keys(variableMap)) root.style.removeProperty(`--${variable}`);
+  root.style.removeProperty('--shadow');
   root.removeAttribute('data-custom-theme');
   if (!theme) return;
   for (const [variable, colorKey] of Object.entries(variableMap)) {

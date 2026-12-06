@@ -23,3 +23,38 @@ describe('custom themes', () => {
     expect(parseCustomTheme({ ...validTheme, version: 2 })).toBeNull();
   });
 });
+
+import { applyCustomTheme } from './theme';
+
+describe('applyCustomTheme', () => {
+  it('sets kebab-case CSS variables and removes --shadow on clear', () => {
+    const props = new Map<string, string>();
+    const attrs = new Map<string, string>();
+    const prevDocument = globalThis.document;
+    globalThis.document = {
+      documentElement: {
+        style: {
+          setProperty: (k: string, v: string) => props.set(k, v),
+          removeProperty: (k: string) => props.delete(k),
+        },
+        setAttribute: (k: string, v: string) => attrs.set(k, v),
+        removeAttribute: (k: string) => attrs.delete(k),
+      },
+    } as unknown as Document;
+
+    try {
+      const theme = parseCustomTheme(validTheme);
+      applyCustomTheme(theme);
+      expect(props.get('--secondary-foreground')).toBe('#282a36');
+      expect(props.get('--muted-foreground')).toBe('#282a36');
+      expect(props.get('--sidebar-border')).toBe('#282a36');
+      expect(props.has('--shadow')).toBe(true);
+
+      applyCustomTheme(null);
+      expect(props.has('--secondary-foreground')).toBe(false);
+      expect(props.has('--shadow')).toBe(false);
+    } finally {
+      globalThis.document = prevDocument;
+    }
+  });
+});

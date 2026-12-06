@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
-import { Palette } from 'lucide-react';
-import { accentColors, entries } from '../data';
+import { entries } from '../data';
+import { ColorPicker } from './color-picker';
 
 const RichMarkdownEditor = lazy(() => import('./rich-markdown-editor'));
 
@@ -68,34 +68,9 @@ export function CreateFields({
         />
       </Suspense>
       {showColor && color && setColor && (
-        <div className="create-color-picker" role="group" aria-label="Color">
+        <div className="create-color-picker">
           <span>Color</span>
-          <div className="accent-picker">
-            {accentColors.map((accent) => (
-              <button
-                key={accent.value}
-                type="button"
-                className={color === accent.value ? 'active' : ''}
-                style={{ backgroundColor: accent.value }}
-                onClick={() => setColor(accent.value)}
-                aria-label={accent.name}
-                aria-pressed={color === accent.value}
-              />
-            ))}
-            <label
-              className={`custom-color-picker ${!accentColors.some((accent) => accent.value === color) ? 'active' : ''}`}
-              style={{ backgroundColor: color }}
-              aria-label="Custom color"
-            >
-              <Palette size={14} aria-hidden="true" />
-              <input
-                type="color"
-                value={color}
-                onChange={(event) => setColor(event.target.value)}
-                aria-label="Choose a custom color"
-              />
-            </label>
-          </div>
+          <ColorPicker value={color} onChange={setColor} />
         </div>
       )}
     </div>

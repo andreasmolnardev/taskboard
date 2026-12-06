@@ -15,7 +15,8 @@ import {
   createSlopstackRegistry,
 } from './lib/slopstack';
 import { taskResource, eventResource, listResource, calendarResource } from './resources/taskboard';
-import { entries, lists } from './data';
+import { accentColors, entries, lists } from './data';
+import { ColorPicker } from './components/color-picker';
 import { NavigationLinks } from './components/patterns/navigation-links';
 import { taskboardViews } from './route-definitions';
 import { OfflineStatus } from './components/app/offline-status';
@@ -105,15 +106,13 @@ function TaskboardShell({ children }: { children: ReactNode }) {
 
 function TaskboardColorField({ field, value, disabled, onChange }: FieldRendererProps) {
   return (
-    <label className="grid gap-2 text-sm">
-      {field.label}
-      <input
-        type="color"
-        value={String(value || '#2f6f63')}
-        disabled={disabled}
-        onChange={(event) => onChange(event.target.value)}
-      />
-    </label>
+    <ColorPicker
+      value={String(value || accentColors[0].value)}
+      disabled={disabled}
+      onChange={onChange}
+      align="start"
+      ariaLabel={field.label}
+    />
   );
 }
 

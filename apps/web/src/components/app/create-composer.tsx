@@ -894,6 +894,7 @@ export function CreateComposer({
                 color,
               }}
               fieldRenderers={[taskboardColorField]}
+              columns={1}
               submitLabel="Create list"
               onSubmit={saveContainer}
             />
@@ -908,6 +909,7 @@ export function CreateComposer({
                 color,
               }}
               fieldRenderers={[taskboardColorField]}
+              columns={1}
               submitLabel="Create calendar"
               onSubmit={saveContainer}
             />

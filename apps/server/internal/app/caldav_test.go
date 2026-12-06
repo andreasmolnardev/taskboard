@@ -8,6 +8,7 @@ import (
 	"time"
 
 	ical "github.com/emersion/go-ical"
+	"github.com/pocketbase/pocketbase/core"
 )
 
 func TestCalDAVResourceComponentAcceptsTimezoneWrapper(t *testing.T) {
@@ -264,5 +265,27 @@ func TestCalDAVCalendarPropertiesBaseDoesNotInventSyncToken(t *testing.T) {
 	properties := calendarProperties(calendar)
 	if _, found := properties[davName("sync-token")]; found {
 		t.Fatal("sync-token must not be advertised without a change journal")
+	}
+}
+
+func TestCalDAVChangeHooksCallNext(t *testing.T) {
+	server := newHTTPIntegrationServer(t)
+	owner := integrationUser(t, server.app, "caldav-next@example.test")
+	cal := integrationRecord(t, server.app, "calendars", map[string]any{"owner": owner.Id, "name": "Work"})
+
+	downstreamCalled := false
+	server.app.OnRecordAfterCreateSuccess("events").BindFunc(func(e *core.RecordEvent) error {
+		downstreamCalled = true
+		return e.Next()
+	})
+
+	integrationRecord(t, server.app, "events", map[string]any{
+		"owner":      owner.Id,
+		"calendar":   cal.Id,
+		"title":      "Hook Test",
+		"start_date": time.Now().UTC(),
+	})
+	if !downstreamCalled {
+		t.Fatalf("expected downstream OnRecordAfterCreateSuccess hook on events to run")
 	}
 }

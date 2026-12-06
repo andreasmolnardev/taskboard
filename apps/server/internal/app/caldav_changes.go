@@ -47,9 +47,24 @@ func EnsureCalDAVChanges(app core.App) error {
 func registerCalDAVChangeHooks(pb *pocketbase.PocketBase) {
 	for _, collection := range []string{"events", "todos"} {
 		name := collection
-		pb.OnRecordAfterCreateSuccess(name).BindFunc(func(e *core.RecordEvent) error { return appendCalDAVChange(e.App, e.Record, name, false) })
-		pb.OnRecordAfterUpdateSuccess(name).BindFunc(func(e *core.RecordEvent) error { return appendCalDAVChange(e.App, e.Record, name, false) })
-		pb.OnRecordAfterDeleteSuccess(name).BindFunc(func(e *core.RecordEvent) error { return appendCalDAVChange(e.App, e.Record, name, true) })
+		pb.OnRecordAfterCreateSuccess(name).BindFunc(func(e *core.RecordEvent) error {
+			if err := appendCalDAVChange(e.App, e.Record, name, false); err != nil {
+				return err
+			}
+			return e.Next()
+		})
+		pb.OnRecordAfterUpdateSuccess(name).BindFunc(func(e *core.RecordEvent) error {
+			if err := appendCalDAVChange(e.App, e.Record, name, false); err != nil {
+				return err
+			}
+			return e.Next()
+		})
+		pb.OnRecordAfterDeleteSuccess(name).BindFunc(func(e *core.RecordEvent) error {
+			if err := appendCalDAVChange(e.App, e.Record, name, true); err != nil {
+				return err
+			}
+			return e.Next()
+		})
 	}
 }
 

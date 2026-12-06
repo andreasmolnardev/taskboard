@@ -94,3 +94,30 @@ describe('FullMonthCalendar', () => {
     expect(html).not.toContain('Prior Sunday');
   });
 });
+
+import { formatEntryRange } from './full-month-calendar';
+
+describe('formatEntryRange', () => {
+  it('formats ISO UTC end_date in local time without UTC-offset shift', () => {
+    const startDate = new Date(2026, 5, 15, 9, 0, 0);
+    const endDate = new Date(2026, 5, 15, 10, 30, 0);
+    const expectedEnd = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(endDate);
+    const expectedStart = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(startDate);
+
+    const range = formatEntryRange({
+      id: 'ev-1',
+      title: 'Meeting',
+      description: '',
+      type: 'event',
+      date: '2026-06-15',
+      time: '09:00',
+      listId: 'cal-1',
+      fields: {
+        start_date: startDate.toISOString(),
+        end_date: endDate.toISOString(),
+      },
+    });
+
+    expect(range).toBe(`${expectedStart} – ${expectedEnd}`);
+  });
+});

@@ -312,3 +312,35 @@ func assertForbidden(t *testing.T, err error) {
 		t.Fatalf("expected forbidden error, got %v", err)
 	}
 }
+
+func TestActivationCodeHiddenAndRegistrationFieldsProtected(t *testing.T) {
+	server := newHTTPIntegrationServer(t)
+	user := integrationUser(t, server.app, "act-user@example.test")
+	user.Set("activation_code", "998877")
+	user.Set("registration_status", "awaiting_activation")
+	if err := server.app.Save(user); err != nil {
+		t.Fatal(err)
+	}
+	token := authToken(t, server, user.GetString("email"))
+
+	status, _, body := integrationRequest(t, server, http.MethodGet, "/api/collections/users/records/"+user.Id, "", bearerHeaders(token))
+	if status != http.StatusOK {
+		t.Fatalf("get user status=%d body=%s", status, body)
+	}
+	if strings.Contains(body, "998877") || strings.Contains(body, "activation_code") {
+		t.Fatalf("expected activation_code to be hidden from user response, got %s", body)
+	}
+
+	jsonHeaders := http.Header{"Authorization": {"Bearer " + token}, "Content-Type": {"application/json"}}
+	status, _, body = integrationRequest(t, server, http.MethodPatch, "/api/collections/users/records/"+user.Id, `{"activation_code":"000000","registration_status":"active"}`, jsonHeaders)
+	if status != http.StatusOK {
+		t.Fatalf("patch user status=%d body=%s", status, body)
+	}
+	reloaded, err := server.app.FindRecordById("users", user.Id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if reloaded.GetString("activation_code") != "998877" || reloaded.GetString("registration_status") != "awaiting_activation" {
+		t.Fatalf("expected activation_code and registration_status unchanged, got code=%q status=%q", reloaded.GetString("activation_code"), reloaded.GetString("registration_status"))
+	}
+}

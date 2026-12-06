@@ -11,7 +11,7 @@ func EnsureCollections(app core.App) error {
 		Fields []map[string]any
 		Rule   string
 	}{
-		{"users", true, []map[string]any{{"name": "display_name", "type": "text"}, {"name": "disabled", "type": "bool"}, {"name": "isAdmin", "type": "bool"}, {"name": "activation_code", "type": "text"}, {"name": "registration_status", "type": "text"}}, ""},
+		{"users", true, []map[string]any{{"name": "display_name", "type": "text"}, {"name": "disabled", "type": "bool"}, {"name": "isAdmin", "type": "bool"}, {"name": "activation_code", "type": "text", "hidden": true}, {"name": "registration_status", "type": "text"}}, ""},
 		{"app_passwords", false, []map[string]any{{"name": "user", "type": "text", "required": true}, {"name": "name", "type": "text"}, {"name": "secret_hash", "type": "text", "required": true, "hidden": true}}, ""},
 		{"groups", false, []map[string]any{{"name": "name", "type": "text", "required": true}, {"name": "description", "type": "text"}}, ""},
 		{"permissions", false, []map[string]any{{"name": "name", "type": "text", "required": true}, {"name": "category", "type": "text"}}, ""},
@@ -31,6 +31,12 @@ func EnsureCollections(app core.App) error {
 		collection, err := app.FindCollectionByNameOrId(definition.Name)
 		if err == nil {
 			changed := addMissingFields(collection, definition.Fields)
+			if definition.Name == "users" {
+				if field, ok := collection.Fields.GetByName("activation_code").(*core.TextField); ok && !field.Hidden {
+					field.Hidden = true
+					changed = true
+				}
+			}
 			if definition.Rule != "" && collection.ListRule == nil {
 				collection.ListRule = &definition.Rule
 				collection.ViewRule = &definition.Rule

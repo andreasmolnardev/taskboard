@@ -98,6 +98,18 @@ export function SettingsTab({ onChanged }: { onChanged?: () => void }) {
   const [calDavSource, setCalDavSource] = useState('');
   const [calDavUsername, setCalDavUsername] = useState('');
   const [calDavPassword, setCalDavPassword] = useState('');
+  const [calDavDiscovered, setCalDavDiscovered] = useState<
+    Array<{
+      url: string;
+      name: string;
+      color?: string;
+      supportsEvents: boolean;
+      supportsTodos: boolean;
+      selected: boolean;
+      eventTarget: string;
+      todoTarget: string;
+    }>
+  >([]);
   const [weekStart, setWeekStart] = useState<WeekStart>(getWeekStart);
   const [appPasswords, setAppPasswords] = useState<{ id: string; name: string }[]>([]);
   const [newPasswordName, setNewPasswordName] = useState('CalDAV');
@@ -528,22 +540,96 @@ export function SettingsTab({ onChanged }: { onChanged?: () => void }) {
     }
   };
 
-  const handleCalDavImport = async (event: FormEvent<HTMLFormElement>) => {
+  const handleCalDavDiscover = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const calendar = getActiveContainers(lists).find((container) => container.kind === 'calendar');
-    if (!calendar) return;
+    setCalendarIOBusy(true);
+    setCalendarIOError('');
+    try {
+      const response = await apiFetch('/api/calendars/caldav/discover', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${pb.authStore.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: calDavSource, username: calDavUsername, password: calDavPassword }),
+      });
+      const result = (await response.json()) as {
+        calendars?: Array<{
+          url: string;
+          name: string;
+          color?: string;
+          supportsEvents: boolean;
+          supportsTodos: boolean;
+        }>;
+        message?: string;
+      };
+      if (!response.ok) throw new Error(result.message ?? 'Could not discover calendars from that CalDAV server.');
+      const discovered = (result.calendars ?? []).map((cal) => ({
+        ...cal,
+        selected: true,
+        eventTarget: cal.supportsEvents ? '__new__' : '__skip__',
+        todoTarget: cal.supportsTodos ? '__new__' : '__skip__',
+      }));
+      setCalDavDiscovered(discovered);
+    } catch (error) {
+      setCalendarIOError(error instanceof Error ? error.message : 'Could not discover CalDAV calendars.');
+    } finally {
+      setCalendarIOBusy(false);
+    }
+  };
+
+  const handleCalDavImport = async () => {
+    const selectedSources = calDavDiscovered
+      .filter((item) => item.selected && (item.eventTarget !== '__skip__' || item.todoTarget !== '__skip__'))
+      .map((item) => ({
+        url: item.url,
+        name: item.name,
+        events:
+          item.eventTarget === '__skip__'
+            ? undefined
+            : item.eventTarget === '__new__'
+              ? { createName: item.name, color: item.color }
+              : { targetId: item.eventTarget },
+        todos:
+          item.todoTarget === '__skip__'
+            ? undefined
+            : item.todoTarget === '__new__'
+              ? { createName: item.name, color: item.color }
+              : { targetId: item.todoTarget },
+      }));
+    if (selectedSources.length === 0) {
+      setCalendarIOError('Select at least one calendar and target to import.');
+      return;
+    }
     setCalendarIOBusy(true);
     setCalendarIOError('');
     try {
       const response = await apiFetch('/api/calendars/import-caldav', {
         method: 'POST',
         headers: { Authorization: `Bearer ${pb.authStore.token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url: calDavSource, username: calDavUsername, password: calDavPassword, calendar: calendar.id }),
+        body: JSON.stringify({ username: calDavUsername, password: calDavPassword, sources: selectedSources }),
       });
-      const result = await response.json() as { imported?: number; message?: string };
+      const result = (await response.json()) as {
+        results?: Array<{
+          name: string;
+          eventsImported: number;
+          todosImported: number;
+          error?: string;
+        }>;
+        message?: string;
+      };
       if (!response.ok) throw new Error(result.message ?? 'Could not import from that CalDAV server.');
-      setImportedCalendars((current) => [`CalDAV: ${result.imported ?? 0} events`, ...current]);
+      const summaries = (result.results ?? []).map((entry) => {
+        if (entry.error) return `${entry.name}: ${entry.error}`;
+        const parts: string[] = [];
+        if (entry.eventsImported > 0) {
+          parts.push(`${entry.eventsImported} event${entry.eventsImported === 1 ? '' : 's'}`);
+        }
+        if (entry.todosImported > 0) {
+          parts.push(`${entry.todosImported} task${entry.todosImported === 1 ? '' : 's'}`);
+        }
+        return `${entry.name}: ${parts.length > 0 ? parts.join(', ') : '0 items'}`;
+      });
+      setImportedCalendars((current) => [...summaries, ...current]);
       setCalDavPassword('');
+      setCalDavDiscovered([]);
       onChanged?.();
     } catch (error) {
       setCalendarIOError(error instanceof Error ? error.message : 'Could not import from CalDAV.');
@@ -1153,13 +1239,139 @@ export function SettingsTab({ onChanged }: { onChanged?: () => void }) {
               </div>
             </div>
             <div className="settings-section calendar-settings">
-              <div><h2>Import from CalDAV</h2><p>Copy events once from a CalDAV calendar URL. This cannot be repeated.</p></div>
-              <form onSubmit={(event) => void handleCalDavImport(event)} className="calendar-import-form">
-                <label>CalDAV calendar URL<input type="url" required value={calDavSource} onChange={(event) => setCalDavSource(event.target.value)} placeholder="https://calendar.example/dav/" /></label>
-                <label>Username<input autoComplete="username" value={calDavUsername} onChange={(event) => setCalDavUsername(event.target.value)} /></label>
-                <label>Password<input type="password" autoComplete="current-password" value={calDavPassword} onChange={(event) => setCalDavPassword(event.target.value)} /></label>
-                <button className="button button-quiet" type="submit" disabled={calendarIOBusy}>{calendarIOBusy ? 'Importing…' : 'Import once'}</button>
+              <div>
+                <h2>Import from CalDAV</h2>
+                <p>
+                  Discover calendars from an existing CalDAV server and import events or tasks into
+                  existing or new calendars and lists. Re-importing updates matching UIDs without
+                  duplicates. Credentials are never stored.
+                </p>
+              </div>
+              <form onSubmit={(event) => void handleCalDavDiscover(event)} className="calendar-import-form">
+                <label>
+                  CalDAV server or calendar URL
+                  <input
+                    type="url"
+                    required
+                    value={calDavSource}
+                    onChange={(event) => setCalDavSource(event.target.value)}
+                    placeholder="https://calendar.example/dav/"
+                  />
+                </label>
+                <label>
+                  Username
+                  <input
+                    autoComplete="username"
+                    value={calDavUsername}
+                    onChange={(event) => setCalDavUsername(event.target.value)}
+                  />
+                </label>
+                <label>
+                  Password
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    value={calDavPassword}
+                    onChange={(event) => setCalDavPassword(event.target.value)}
+                  />
+                </label>
+                <button className="button button-quiet" type="submit" disabled={calendarIOBusy}>
+                  {calendarIOBusy ? 'Working…' : 'Discover calendars'}
+                </button>
               </form>
+              {calDavDiscovered.length > 0 && (
+                <div className="caldav-discovered-list" style={{ display: 'grid', gap: '0.75rem', marginTop: '0.75rem' }}>
+                  {calDavDiscovered.map((item, idx) => {
+                    const activeCalendars = getActiveContainers(lists).filter((c) => c.kind === 'calendar');
+                    const activeLists = getActiveContainers(lists).filter((c) => c.kind === 'list');
+                    return (
+                      <div
+                        key={item.url}
+                        style={{
+                          display: 'grid',
+                          gap: '0.5rem',
+                          padding: '0.75rem',
+                          border: '1px solid var(--border)',
+                          borderRadius: 'var(--radius, 8px)',
+                        }}
+                      >
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 500 }}>
+                          <input
+                            type="checkbox"
+                            checked={item.selected}
+                            onChange={(e) =>
+                              setCalDavDiscovered((prev) =>
+                                prev.map((entry, i) => (i === idx ? { ...entry, selected: e.target.checked } : entry)),
+                              )
+                            }
+                          />
+                          <span>{item.name}</span>
+                        </label>
+                        {item.selected && item.supportsEvents && (
+                          <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.875rem' }}>
+                            Events target
+                            <select
+                              value={item.eventTarget}
+                              onChange={(e) =>
+                                setCalDavDiscovered((prev) =>
+                                  prev.map((entry, i) => (i === idx ? { ...entry, eventTarget: e.target.value } : entry)),
+                                )
+                              }
+                            >
+                              <option value="__new__">Create new calendar “{item.name}”</option>
+                              {activeCalendars.map((cal) => (
+                                <option key={cal.id} value={cal.id}>
+                                  {cal.name}
+                                </option>
+                              ))}
+                              <option value="__skip__">Skip events</option>
+                            </select>
+                          </label>
+                        )}
+                        {item.selected && item.supportsTodos && (
+                          <label style={{ display: 'grid', gap: '0.25rem', fontSize: '0.875rem' }}>
+                            Tasks target
+                            <select
+                              value={item.todoTarget}
+                              onChange={(e) =>
+                                setCalDavDiscovered((prev) =>
+                                  prev.map((entry, i) => (i === idx ? { ...entry, todoTarget: e.target.value } : entry)),
+                                )
+                              }
+                            >
+                              <option value="__new__">Create new list “{item.name}”</option>
+                              {activeLists.map((list) => (
+                                <option key={list.id} value={list.id}>
+                                  {list.name}
+                                </option>
+                              ))}
+                              <option value="__skip__">Skip tasks</option>
+                            </select>
+                          </label>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <div style={{ display: 'flex', gap: '0.5rem' }}>
+                    <button
+                      type="button"
+                      className="button"
+                      disabled={calendarIOBusy}
+                      onClick={() => void handleCalDavImport()}
+                    >
+                      {calendarIOBusy ? 'Importing…' : 'Import selected'}
+                    </button>
+                    <button
+                      type="button"
+                      className="button button-quiet"
+                      disabled={calendarIOBusy}
+                      onClick={() => setCalDavDiscovered([])}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="settings-section calendar-sync-settings">
               <div>

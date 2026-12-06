@@ -213,6 +213,36 @@
       "source": "internal/app/calendar_io.go:28"
     },
     {
+      "method": "POST",
+      "path": "/api/calendars/import-caldav",
+      "auth": "bearer",
+      "source": "internal/app/caldav_import.go"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calendars/caldav/discover",
+      "auth": "bearer",
+      "source": "internal/app/caldav_import.go"
+    },
+    {
+      "method": "GET",
+      "path": "/api/calendars/caldav/accounts",
+      "auth": "bearer",
+      "source": "internal/app/caldav_import.go"
+    },
+    {
+      "method": "POST",
+      "path": "/api/calendars/caldav/accounts",
+      "auth": "bearer",
+      "source": "internal/app/caldav_import.go"
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/calendars/caldav/accounts/{id}",
+      "auth": "bearer",
+      "source": "internal/app/caldav_import.go"
+    },
+    {
       "method": "GET",
       "path": "/api/calendars/{id}/export.ics",
       "auth": "bearer",

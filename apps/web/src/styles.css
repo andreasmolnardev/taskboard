@@ -2637,9 +2637,10 @@ footer .sync-dot {
 
 /* Entry editing surfaces */
 @media (min-width: 768px) {
-  .modal-backdrop.task-sheet-backdrop { align-items: stretch; justify-content: flex-end; padding: 0; }
-  .modal-backdrop .task-sheet { width: min(500px, 100vw); max-width: none; height: 100% !important; max-height: 100%; border-radius: 0; overflow-y: auto; }
-  .modal-backdrop .event-dialog { width: min(520px, 100%); }
+  .modal-backdrop .task-sheet,
+  .modal-backdrop .event-dialog {
+    width: min(520px, 100%);
+  }
 }
 @media (max-width: 767px) {
   .modal-backdrop.task-sheet-backdrop, .modal-backdrop.event-dialog-backdrop { align-items: flex-end; padding: 0; }

@@ -199,6 +199,8 @@ func protectUserAdminFlag(pb *pocketbase.PocketBase, config Config) {
 	pb.OnRecordUpdateRequest("users").BindFunc(func(e *core.RecordRequestEvent) error {
 		if !e.HasSuperuserAuth() {
 			e.Record.Set("isAdmin", e.Record.Original().GetBool("isAdmin"))
+			e.Record.Set("activation_code", e.Record.Original().GetString("activation_code"))
+			e.Record.Set("registration_status", e.Record.Original().GetString("registration_status"))
 		}
 		return e.Next()
 	})

@@ -204,8 +204,9 @@ export function CreateComposer({
     setClosing(false);
     const fields = (editing?.fields ?? {}) as Form;
     const entryType = editing?.type ?? type;
-    const defaultContainer = getActiveContainers(lists).find(
-      (container) => container.kind === (entryType === 'task' ? 'list' : 'calendar'),
+    const defaultList = getActiveContainers(lists).find((container) => container.kind === 'list');
+    const defaultCalendar = getActiveContainers(lists).find(
+      (container) => container.kind === 'calendar',
     );
     setForm({
       title: editing?.title ?? '',
@@ -214,12 +215,17 @@ export function CreateComposer({
       ...fields,
       repeat: fields.repeat ?? repeatFromRule(fields.rrule),
       recurrence_scope: editing?.masterId ? 'occurrence' : 'series',
-      ...(entryType === 'task'
-        ? { list: fields.list ?? editing?.containerId ?? defaultContainer?.id ?? '' }
-        : {
-            calendar: fields.calendar ?? editing?.containerId ?? defaultContainer?.id ?? '',
-            all_day: fields.all_day ?? true,
-          }),
+      list:
+        fields.list ??
+        (entryType === 'task' ? editing?.containerId : undefined) ??
+        defaultList?.id ??
+        '',
+      calendar:
+        fields.calendar ??
+        (entryType === 'event' ? editing?.containerId : undefined) ??
+        defaultCalendar?.id ??
+        '',
+      all_day: fields.all_day ?? true,
     });
     setReminders([]);
     setReminderOffsets([]);
@@ -470,7 +476,28 @@ export function CreateComposer({
       setSaving(false);
     }
   };
-  const renderExtraFields = (entryType: string) => (
+  const renderContainerSelect = (entryType: 'task' | 'event') => {
+    const fieldKey = entryType === 'task' ? 'list' : 'calendar';
+    const kind = entryType === 'task' ? 'list' : 'calendar';
+    return (
+      <label className={entryType === 'event' ? 'event-calendar-field' : undefined}>
+        {entryType === 'task' ? 'List' : 'Calendar'}
+        <select
+          value={String(form[fieldKey] ?? '')}
+          onChange={(event) => set(fieldKey, event.target.value)}
+        >
+          {getActiveContainers(lists)
+            .filter((container) => container.kind === kind)
+            .map((container) => (
+              <option key={container.id} value={container.id}>
+                {container.name}
+              </option>
+            ))}
+        </select>
+      </label>
+    );
+  };
+  const renderExtraFields = (entryType: 'task' | 'event') => (
     <div className="ical-fields">
       {editing?.masterId && entryType === 'event' && (
         <label>
@@ -494,26 +521,6 @@ export function CreateComposer({
           }
         />
       </label>
-      {entryType === 'event' && (
-        <label>
-          Start
-          <input
-            type={form.all_day === true ? 'date' : 'datetime-local'}
-            value={recordToLocal(form.start_local ?? form.start_date, form.all_day === true)}
-            onChange={(e) => set('start_local', e.target.value)}
-          />
-        </label>
-      )}
-      {entryType === 'event' && (
-        <label>
-          End
-          <input
-            type={form.all_day === true ? 'date' : 'datetime-local'}
-            value={recordToLocal(form.end_local ?? form.end_date, form.all_day === true)}
-            onChange={(e) => set('end_local', e.target.value)}
-          />
-        </label>
-      )}
       {entryType === 'task' && (
         <label>
           Due
@@ -524,22 +531,7 @@ export function CreateComposer({
           />
         </label>
       )}
-
-      <label>
-        {entryType === 'task' ? 'List' : 'Calendar'}
-        <select
-          value={String(form[entryType === 'task' ? 'list' : 'calendar'] ?? '')}
-          onChange={(event) => set(entryType === 'task' ? 'list' : 'calendar', event.target.value)}
-        >
-          {getActiveContainers(lists)
-            .filter((container) => container.kind === (entryType === 'task' ? 'list' : 'calendar'))
-            .map((container) => (
-              <option key={container.id} value={container.id}>
-                {container.name}
-              </option>
-            ))}
-        </select>
-      </label>
+      {entryType === 'task' && renderContainerSelect('task')}
       {entryType === 'event' && (
         <label className="checkbox-field">
           <input
@@ -658,6 +650,27 @@ export function CreateComposer({
                   items={parseChecklist(form.checklist)}
                   onChange={(items) => set('checklist', JSON.stringify(items))}
                 />
+              )}
+              {entryType === 'event' && (
+                <div className="ical-fields event-primary-fields">
+                  {renderContainerSelect('event')}
+                  <label>
+                    Start
+                    <input
+                      type={form.all_day === true ? 'date' : 'datetime-local'}
+                      value={recordToLocal(form.start_local ?? form.start_date, form.all_day === true)}
+                      onChange={(e) => set('start_local', e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    End
+                    <input
+                      type={form.all_day === true ? 'date' : 'datetime-local'}
+                      value={recordToLocal(form.end_local ?? form.end_date, form.all_day === true)}
+                      onChange={(e) => set('end_local', e.target.value)}
+                    />
+                  </label>
+                </div>
               )}
               <details className="advanced-options">
                 <summary>Advanced options</summary>

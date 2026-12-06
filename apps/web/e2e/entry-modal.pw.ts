@@ -1,0 +1,98 @@
+import { expect, test } from '@playwright/test';
+
+test('entry modal renders as centered dialog on desktop and bottom sheet on mobile', async ({
+  page,
+  context,
+}, testInfo) => {
+  const owner = 'modaluser0001';
+  const list = { id: 'modallist0001', owner, name: 'Tasks', color: '#123456', description: '' };
+  const calendar = {
+    id: 'modalcal0001',
+    owner,
+    name: 'Personal',
+    color: '#2d6a4f',
+    description: '',
+  };
+  await context.addInitScript(
+    ({ owner }) => {
+      if (!localStorage.getItem('pocketbase_auth')) {
+        const payload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 86400 }));
+        localStorage.setItem(
+          'pocketbase_auth',
+          JSON.stringify({
+            token: `header.${payload}.signature`,
+            record: { id: owner, email: 'modal@example.com', collectionName: 'users' },
+          }),
+        );
+      }
+    },
+    { owner },
+  );
+  await context.route('**/api/**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/sync/pull') {
+      await route.fulfill({
+        json: {
+          cursor: 2,
+          changes: [
+            { collection: 'lists', id: list.id, revision: 1, deleted: false, record: list },
+            {
+              collection: 'calendars',
+              id: calendar.id,
+              revision: 2,
+              deleted: false,
+              record: calendar,
+            },
+          ],
+        },
+      });
+    } else if (url.pathname === '/api/realtime') {
+      await route.abort();
+    } else {
+      await route.fulfill({ json: [] });
+    }
+  });
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'New entry', exact: true }).click();
+  const modal = page.locator('.composer.create-modal');
+  await expect(modal).toBeVisible();
+
+  const isMobile = testInfo.project.name.includes('mobile');
+  const viewport = page.viewportSize()!;
+
+  for (const tabName of ['Task', 'Event'] as const) {
+    await page.getByRole('tab', { name: tabName }).click();
+    if (tabName === 'Event') {
+      const primaryFields = modal.locator('.event-primary-fields');
+      await expect(primaryFields.getByLabel('Calendar')).toBeVisible();
+      await expect(primaryFields.getByLabel('Calendar')).toHaveValue(calendar.id);
+      await expect(primaryFields.getByLabel('Start', { exact: true })).toBeVisible();
+      await expect(primaryFields.getByLabel('End', { exact: true })).toBeVisible();
+    }
+    const box = await modal.boundingBox();
+    expect(box).not.toBeNull();
+    const radius = await modal.evaluate((el) => {
+      const style = getComputedStyle(el);
+      return {
+        topLeft: style.borderTopLeftRadius,
+        bottomLeft: style.borderBottomLeftRadius,
+      };
+    });
+
+    if (isMobile) {
+      expect(box!.width).toBe(viewport.width);
+      expect(Math.round(box!.y + box!.height)).toBe(viewport.height);
+      expect(radius.topLeft).toBe('16px');
+      expect(radius.bottomLeft).toBe('0px');
+    } else {
+      const centerX = box!.x + box!.width / 2;
+      const centerY = box!.y + box!.height / 2;
+      expect(Math.abs(centerX - viewport.width / 2)).toBeLessThan(2);
+      expect(Math.abs(centerY - viewport.height / 2)).toBeLessThan(2);
+      expect(box!.height).toBeLessThan(viewport.height);
+      expect(radius.topLeft).toBe('14px');
+      expect(radius.bottomLeft).toBe('14px');
+    }
+  }
+});

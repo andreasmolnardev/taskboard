@@ -2207,7 +2207,8 @@ footer .sync-dot {
   font-size: 11px;
   font-weight: 600;
 }
-.ical-fields input:not([type='checkbox']) {
+.ical-fields input:not([type='checkbox']),
+.ical-fields select {
   width: 100%;
   min-width: 0;
   padding: 9px 10px;
@@ -2218,9 +2219,13 @@ footer .sync-dot {
   color: var(--foreground);
   font-size: 13px;
 }
-.ical-fields input:not([type='checkbox']):focus {
+.ical-fields input:not([type='checkbox']):focus,
+.ical-fields select:focus {
   border-color: var(--primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 18%, transparent);
+}
+.ical-fields .event-calendar-field {
+  grid-column: 1 / -1;
 }
 .ical-fields .checkbox-field {
   flex-direction: row;
@@ -2637,9 +2642,10 @@ footer .sync-dot {
 
 /* Entry editing surfaces */
 @media (min-width: 768px) {
-  .modal-backdrop.task-sheet-backdrop { align-items: stretch; justify-content: flex-end; padding: 0; }
-  .modal-backdrop .task-sheet { width: min(500px, 100vw); max-width: none; height: 100% !important; max-height: 100%; border-radius: 0; overflow-y: auto; }
-  .modal-backdrop .event-dialog { width: min(520px, 100%); }
+  .modal-backdrop .task-sheet,
+  .modal-backdrop .event-dialog {
+    width: min(520px, 100%);
+  }
 }
 @media (max-width: 767px) {
   .modal-backdrop.task-sheet-backdrop, .modal-backdrop.event-dialog-backdrop { align-items: flex-end; padding: 0; }

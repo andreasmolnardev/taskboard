@@ -1,6 +1,6 @@
 ---
 title: CalDAV Endpoint Import (Discovery, Multi-Calendar Mapping, VEVENT & VTODO)
-status: active
+status: done
 created: 2026-12-06
 updated: 2026-12-06
 draft_completed: true

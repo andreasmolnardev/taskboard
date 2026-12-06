@@ -24,7 +24,7 @@ func registerOwnershipHooks(pb *pocketbase.PocketBase) error {
 			return e.ForbiddenError("record is not owned by the current user", nil)
 		})
 	}
-	for _, collection := range []string{"todos", "events", "lists", "calendars", "contacts"} {
+	for _, collection := range []string{"todos", "events", "lists", "calendars", "contacts", "address_books"} {
 		guardAnonymousWrite(pb.OnRecordUpdateRequest(collection))
 		guardAnonymousWrite(pb.OnRecordDeleteRequest(collection))
 	}
@@ -42,6 +42,7 @@ func registerOwnershipHooks(pb *pocketbase.PocketBase) error {
 		{Collection: "lists", OwnerField: "owner", ValidateDelete: validateEmptyContainer("lists")},
 		{Collection: "calendars", OwnerField: "owner", ValidateDelete: validateEmptyContainer("calendars")},
 		{Collection: "contacts", OwnerField: "owner", ValidateCreate: validateContactAddressBook, ValidateUpdate: validateContactAddressBook},
+		{Collection: "address_books", OwnerField: "owner", ValidateDelete: validateEmptyAddressBook},
 	}
 	for i := range policies {
 		policies[i].AllowSuperusers = true
@@ -127,6 +128,17 @@ func validateEntryContainer(app core.App, entryCollection, containerID, owner st
 	}
 	if container.GetBool("archived") {
 		return fmt.Errorf("container is archived")
+	}
+	return nil
+}
+
+func validateEmptyAddressBook(e *core.RecordRequestEvent) error {
+	records, err := e.App.FindRecordsByFilter("contacts", "owner = {:owner} && address_book = {:container}", "id", 1, 0, dbx.Params{"owner": e.Record.GetString("owner"), "container": e.Record.Id})
+	if err != nil {
+		return err
+	}
+	if len(records) > 0 {
+		return e.BadRequestError("cannot delete an address book that still has contacts", nil)
 	}
 	return nil
 }

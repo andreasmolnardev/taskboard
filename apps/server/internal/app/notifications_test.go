@@ -34,11 +34,17 @@ func TestEnsureNotificationCollectionsIsSafeAndSetsOwnerRules(t *testing.T) {
 		}
 		want := "@request.auth.id = owner"
 		for ruleName, rule := range map[string]*string{
-			"list": collection.ListRule, "view": collection.ViewRule, "create": collection.CreateRule,
-			"update": collection.UpdateRule, "delete": collection.DeleteRule,
+			"list": collection.ListRule, "view": collection.ViewRule,
 		} {
 			if rule == nil || *rule != want {
 				t.Errorf("%s %s rule = %v", name, ruleName, rule)
+			}
+		}
+		for ruleName, rule := range map[string]*string{
+			"create": collection.CreateRule, "update": collection.UpdateRule, "delete": collection.DeleteRule,
+		} {
+			if rule != nil {
+				t.Errorf("%s %s rule = %v, want nil", name, ruleName, *rule)
 			}
 		}
 	}

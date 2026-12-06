@@ -173,6 +173,50 @@ const textFields = (type: string) =>
         ['geo', 'Coordinates'],
       ];
 
+export const CREATE_NEW_CALENDAR_VALUE = '__create_new__';
+
+export function EventCalendarField({
+  calendars,
+  value,
+  newCalendarName,
+  onChange,
+  onNewCalendarNameChange,
+}: {
+  calendars: { id: string; name: string }[];
+  value: string;
+  newCalendarName: string;
+  onChange: (value: string) => void;
+  onNewCalendarNameChange: (value: string) => void;
+}) {
+  const creatingNew = value === CREATE_NEW_CALENDAR_VALUE;
+  return (
+    <>
+      <label className="event-calendar-field">
+        Calendar
+        <select value={value} onChange={(event) => onChange(event.target.value)}>
+          {calendars.map((calendar) => (
+            <option key={calendar.id} value={calendar.id}>
+              {calendar.name}
+            </option>
+          ))}
+          <option value={CREATE_NEW_CALENDAR_VALUE}>+ Create new</option>
+        </select>
+      </label>
+      {creatingNew && (
+        <label className="event-calendar-field">
+          New calendar name
+          <input
+            type="text"
+            value={newCalendarName}
+            placeholder="Calendar name"
+            onChange={(event) => onNewCalendarNameChange(event.target.value)}
+          />
+        </label>
+      )}
+    </>
+  );
+}
+
 export function CreateComposer({
   open,
   listOnly,
@@ -190,6 +234,7 @@ export function CreateComposer({
   const [height, setHeight] = useState<number>();
   const [closing, setClosing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [newCalendarName, setNewCalendarName] = useState('');
   const [reminders, setReminders] = useState<ReminderRecord[]>([]);
   const [reminderOffsets, setReminderOffsets] = useState<number[]>([]);
   const [reminderChoice, setReminderChoice] = useState(-15);
@@ -202,6 +247,7 @@ export function CreateComposer({
     if (!open) return;
     savedRecordId.current = '';
     setClosing(false);
+    setNewCalendarName('');
     const fields = (editing?.fields ?? {}) as Form;
     const entryType = editing?.type ?? type;
     const defaultList = getActiveContainers(lists).find((container) => container.kind === 'list');
@@ -224,8 +270,8 @@ export function CreateComposer({
         fields.calendar ??
         (entryType === 'event' ? editing?.containerId : undefined) ??
         defaultCalendar?.id ??
-        '',
-      all_day: fields.all_day ?? true,
+        CREATE_NEW_CALENDAR_VALUE,
+      all_day: fields.all_day ?? false,
     });
     setReminders([]);
     setReminderOffsets([]);
@@ -288,7 +334,18 @@ export function CreateComposer({
       set('error', 'Reminders need a connection. Clear the reminder to save this entry offline.');
       return;
     }
+    const creatingNewCalendar =
+      type === 'event' && form.calendar === CREATE_NEW_CALENDAR_VALUE;
+    const trimmedCalendarName = newCalendarName.trim();
+    if (creatingNewCalendar && !trimmedCalendarName) {
+      set('error', 'Enter a name for the new calendar.');
+      return;
+    }
     const owner = pb.authStore.record?.id;
+    if (creatingNewCalendar && !owner) {
+      set('error', 'Sign in before creating a calendar.');
+      return;
+    }
     const now = new Date().toISOString();
     const collection =
       type === 'task'
@@ -382,6 +439,19 @@ export function CreateComposer({
     savingRef.current = true;
     setSaving(true);
     try {
+      let createdCalendarName = '';
+      if (creatingNewCalendar) {
+        const createdCalendar = await offlineCollection('calendars').create({
+          owner,
+          name: trimmedCalendarName,
+          description: '',
+          color,
+        });
+        saveValues.calendar = createdCalendar.id;
+        set('calendar', createdCalendar.id);
+        setNewCalendarName('');
+        createdCalendarName = trimmedCalendarName;
+      }
       if (editing?.masterId && type === 'event' && form.recurrence_scope === 'occurrence') {
         const recurrenceId = String(
           form.recurrence_id ?? editing.fields?.recurrence_id ?? editing.id.split(':')[1] ?? '',
@@ -434,7 +504,7 @@ export function CreateComposer({
         date: String(record.due_date || record.start_date || '').slice(0, 10),
         time: record.all_day ? undefined : String(record.start_date ?? '').slice(11, 16),
         containerId,
-        list: container?.name ?? (type === 'task' ? 'Tasks' : 'Calendar'),
+        list: container?.name ?? (createdCalendarName || (type === 'task' ? 'Tasks' : 'Calendar')),
         color: container?.color ?? color,
         type: type as 'task' | 'event',
         done: Boolean(record.completed || record.status === 'COMPLETED'),
@@ -477,17 +547,27 @@ export function CreateComposer({
     }
   };
   const renderContainerSelect = (entryType: 'task' | 'event') => {
-    const fieldKey = entryType === 'task' ? 'list' : 'calendar';
-    const kind = entryType === 'task' ? 'list' : 'calendar';
+    const activeContainers = getActiveContainers(lists);
+    if (entryType === 'event') {
+      return (
+        <EventCalendarField
+          calendars={activeContainers.filter((container) => container.kind === 'calendar')}
+          value={String(form.calendar ?? '')}
+          newCalendarName={newCalendarName}
+          onChange={(value) => set('calendar', value)}
+          onNewCalendarNameChange={setNewCalendarName}
+        />
+      );
+    }
     return (
-      <label className={entryType === 'event' ? 'event-calendar-field' : undefined}>
-        {entryType === 'task' ? 'List' : 'Calendar'}
+      <label>
+        List
         <select
-          value={String(form[fieldKey] ?? '')}
-          onChange={(event) => set(fieldKey, event.target.value)}
+          value={String(form.list ?? '')}
+          onChange={(event) => set('list', event.target.value)}
         >
-          {getActiveContainers(lists)
-            .filter((container) => container.kind === kind)
+          {activeContainers
+            .filter((container) => container.kind === 'list')
             .map((container) => (
               <option key={container.id} value={container.id}>
                 {container.name}

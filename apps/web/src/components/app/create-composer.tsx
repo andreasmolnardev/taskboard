@@ -174,6 +174,49 @@ const textFields = (type: string) =>
       ];
 
 export const CREATE_NEW_CALENDAR_VALUE = '__create_new__';
+export const CREATE_NEW_LIST_VALUE = '__create_new__';
+
+export function TaskListField({
+  lists: taskLists,
+  value,
+  newListName,
+  onChange,
+  onNewListNameChange,
+}: {
+  lists: { id: string; name: string }[];
+  value: string;
+  newListName: string;
+  onChange: (value: string) => void;
+  onNewListNameChange: (value: string) => void;
+}) {
+  const creatingNew = value === CREATE_NEW_LIST_VALUE;
+  return (
+    <>
+      <label className="event-calendar-field">
+        List
+        <select value={value} onChange={(event) => onChange(event.target.value)}>
+          {taskLists.map((list) => (
+            <option key={list.id} value={list.id}>
+              {list.name}
+            </option>
+          ))}
+          <option value={CREATE_NEW_LIST_VALUE}>+ Create new</option>
+        </select>
+      </label>
+      {creatingNew && (
+        <label className="event-calendar-field">
+          New list name
+          <input
+            type="text"
+            value={newListName}
+            placeholder="List name"
+            onChange={(event) => onNewListNameChange(event.target.value)}
+          />
+        </label>
+      )}
+    </>
+  );
+}
 
 export function EventCalendarField({
   calendars,
@@ -234,6 +277,7 @@ export function CreateComposer({
   const [height, setHeight] = useState<number>();
   const [closing, setClosing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [newListName, setNewListName] = useState('');
   const [newCalendarName, setNewCalendarName] = useState('');
   const [reminders, setReminders] = useState<ReminderRecord[]>([]);
   const [reminderOffsets, setReminderOffsets] = useState<number[]>([]);
@@ -247,6 +291,7 @@ export function CreateComposer({
     if (!open) return;
     savedRecordId.current = '';
     setClosing(false);
+    setNewListName('');
     setNewCalendarName('');
     const fields = (editing?.fields ?? {}) as Form;
     const entryType = editing?.type ?? type;
@@ -265,7 +310,7 @@ export function CreateComposer({
         fields.list ??
         (entryType === 'task' ? editing?.containerId : undefined) ??
         defaultList?.id ??
-        '',
+        CREATE_NEW_LIST_VALUE,
       calendar:
         fields.calendar ??
         (entryType === 'event' ? editing?.containerId : undefined) ??
@@ -334,6 +379,12 @@ export function CreateComposer({
       set('error', 'Reminders need a connection. Clear the reminder to save this entry offline.');
       return;
     }
+    const creatingNewList = type === 'task' && form.list === CREATE_NEW_LIST_VALUE;
+    const trimmedListName = newListName.trim();
+    if (creatingNewList && !trimmedListName) {
+      set('error', 'Enter a name for the new list.');
+      return;
+    }
     const creatingNewCalendar =
       type === 'event' && form.calendar === CREATE_NEW_CALENDAR_VALUE;
     const trimmedCalendarName = newCalendarName.trim();
@@ -342,8 +393,16 @@ export function CreateComposer({
       return;
     }
     const owner = pb.authStore.record?.id;
+    if (creatingNewList && !owner) {
+      set('error', 'Sign in before creating a list.');
+      return;
+    }
     if (creatingNewCalendar && !owner) {
       set('error', 'Sign in before creating a calendar.');
+      return;
+    }
+    if (type === 'task' && !creatingNewList && !String(form.list ?? '').trim()) {
+      set('error', 'Select or create a list.');
       return;
     }
     const now = new Date().toISOString();
@@ -361,7 +420,14 @@ export function CreateComposer({
     delete entryForm.recurrence_scope;
     delete entryForm.recurrence_id;
     delete entryForm.repeat;
-    if (type === 'task') entryForm.checklist = parseChecklist(form.checklist);
+    if (type === 'task') {
+      entryForm.checklist = parseChecklist(form.checklist);
+      delete entryForm.calendar;
+      delete entryForm.all_day;
+    } else if (type === 'event') {
+      delete entryForm.list;
+      delete entryForm.checklist;
+    }
     const allDay = type === 'event' && Boolean(form.all_day);
     const startInput = String(form.start_local ?? form.start_date ?? '').trim();
     const endInput = String(form.end_local ?? form.end_date ?? '').trim();
@@ -439,7 +505,19 @@ export function CreateComposer({
     savingRef.current = true;
     setSaving(true);
     try {
-      let createdCalendarName = '';
+      let createdContainerName = '';
+      if (creatingNewList) {
+        const createdList = await offlineCollection('lists').create({
+          owner,
+          name: trimmedListName,
+          description: '',
+          color,
+        });
+        saveValues.list = createdList.id;
+        set('list', createdList.id);
+        setNewListName('');
+        createdContainerName = trimmedListName;
+      }
       if (creatingNewCalendar) {
         const createdCalendar = await offlineCollection('calendars').create({
           owner,
@@ -450,7 +528,7 @@ export function CreateComposer({
         saveValues.calendar = createdCalendar.id;
         set('calendar', createdCalendar.id);
         setNewCalendarName('');
-        createdCalendarName = trimmedCalendarName;
+        createdContainerName = trimmedCalendarName;
       }
       if (editing?.masterId && type === 'event' && form.recurrence_scope === 'occurrence') {
         const recurrenceId = String(
@@ -504,7 +582,7 @@ export function CreateComposer({
         date: String(record.due_date || record.start_date || '').slice(0, 10),
         time: record.all_day ? undefined : String(record.start_date ?? '').slice(11, 16),
         containerId,
-        list: container?.name ?? (createdCalendarName || (type === 'task' ? 'Tasks' : 'Calendar')),
+        list: container?.name ?? (createdContainerName || (type === 'task' ? 'Tasks' : 'Calendar')),
         color: container?.color ?? color,
         type: type as 'task' | 'event',
         done: Boolean(record.completed || record.status === 'COMPLETED'),
@@ -560,21 +638,13 @@ export function CreateComposer({
       );
     }
     return (
-      <label>
-        List
-        <select
-          value={String(form.list ?? '')}
-          onChange={(event) => set('list', event.target.value)}
-        >
-          {activeContainers
-            .filter((container) => container.kind === 'list')
-            .map((container) => (
-              <option key={container.id} value={container.id}>
-                {container.name}
-              </option>
-            ))}
-        </select>
-      </label>
+      <TaskListField
+        lists={activeContainers.filter((container) => container.kind === 'list')}
+        value={String(form.list ?? '')}
+        newListName={newListName}
+        onChange={(value) => set('list', value)}
+        onNewListNameChange={setNewListName}
+      />
     );
   };
   const renderExtraFields = (entryType: 'task' | 'event') => (
@@ -611,7 +681,6 @@ export function CreateComposer({
           />
         </label>
       )}
-      {entryType === 'task' && renderContainerSelect('task')}
       {entryType === 'event' && (
         <label className="checkbox-field">
           <input
@@ -726,10 +795,15 @@ export function CreateComposer({
                 onOpenTask={onOpenTask}
               />
               {entryType === 'task' && (
-                <ChecklistEditor
-                  items={parseChecklist(form.checklist)}
-                  onChange={(items) => set('checklist', JSON.stringify(items))}
-                />
+                <>
+                  <ChecklistEditor
+                    items={parseChecklist(form.checklist)}
+                    onChange={(items) => set('checklist', JSON.stringify(items))}
+                  />
+                  <div className="ical-fields task-primary-fields">
+                    {renderContainerSelect('task')}
+                  </div>
+                </>
               )}
               {entryType === 'event' && (
                 <div className="ical-fields event-primary-fields">

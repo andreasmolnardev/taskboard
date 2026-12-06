@@ -37,7 +37,7 @@ export function FullMonthCalendar({
   year: number;
   month: number;
   entriesToShow?: typeof entries;
-  onDayClick: () => void;
+  onDayClick: (date: Date) => void;
   onEntryEdit?: (entry: Entry) => void;
 }) {
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
@@ -84,6 +84,10 @@ export function FullMonthCalendar({
             <div
               key={`${dateKey}-${index}`}
               className={`full-month-cell ${isCurrentMonth ? '' : 'is-outside'} ${isToday ? 'is-today' : ''} ${index % 7 >= 4 ? 'popover-left' : ''} ${index >= 21 ? 'popover-above' : ''}`}
+              onClick={(event) => {
+                if ((event.target as HTMLElement).closest('button, section')) return;
+                onDayClick(date);
+              }}
               style={
                 selectedEntry && dateEntries.some((entry) => entry.id === selectedEntry.id)
                   ? ({ '--entry-color': selectedEntry.color } as CSSProperties)
@@ -93,7 +97,7 @@ export function FullMonthCalendar({
               <button
                 type="button"
                 className="full-month-date"
-                onClick={onDayClick}
+                onClick={() => onDayClick(date)}
                 aria-label={`Create entry on ${date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}`}
               >
                 {date.getDate()}

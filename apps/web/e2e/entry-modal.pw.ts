@@ -96,3 +96,77 @@ test('entry modal renders as centered dialog on desktop and bottom sheet on mobi
     }
   }
 });
+
+test('clicking a calendar day opens new event modal for that day at 12:00 AM', async ({
+  page,
+  context,
+}) => {
+  const owner = 'caldayuser0001';
+  const calendar = {
+    id: 'caldaycal0001',
+    owner,
+    name: 'Personal',
+    color: '#2d6a4f',
+    description: '',
+  };
+  await context.addInitScript(
+    ({ owner }) => {
+      if (!localStorage.getItem('pocketbase_auth')) {
+        const payload = btoa(JSON.stringify({ exp: Math.floor(Date.now() / 1000) + 86400 }));
+        localStorage.setItem(
+          'pocketbase_auth',
+          JSON.stringify({
+            token: `header.${payload}.signature`,
+            record: { id: owner, email: 'calday@example.com', collectionName: 'users' },
+          }),
+        );
+      }
+    },
+    { owner },
+  );
+  await context.route('**/api/**', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/sync/pull') {
+      await route.fulfill({
+        json: {
+          cursor: 1,
+          changes: [
+            {
+              collection: 'calendars',
+              id: calendar.id,
+              revision: 1,
+              deleted: false,
+              record: calendar,
+            },
+          ],
+        },
+      });
+    } else if (url.pathname === '/api/realtime') {
+      await route.abort();
+    } else {
+      await route.fulfill({ json: [] });
+    }
+  });
+
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), 15);
+  const label = target.toLocaleDateString('en-US', {
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+  });
+  const dateKey = `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}-15`;
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Calendar', exact: true }).click();
+  await page.getByRole('button', { name: `Create entry on ${label}` }).click();
+
+  const modal = page.locator('.composer.create-modal');
+  await expect(modal).toBeVisible();
+  await expect(modal.getByRole('tab', { name: 'Event' })).toHaveAttribute('aria-selected', 'true');
+
+  const primaryFields = modal.locator('.event-primary-fields');
+  await expect(primaryFields.getByLabel('Start', { exact: true })).toHaveValue(`${dateKey}T00:00`);
+  await expect(primaryFields.getByLabel('End', { exact: true })).toHaveValue(`${dateKey}T01:00`);
+});

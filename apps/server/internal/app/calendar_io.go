@@ -58,6 +58,11 @@ type storedCalendarData struct {
 
 func registerCalendarIORoutes(e *core.ServeEvent) {
 	e.Router.POST("/api/calendars/import", importCalendar)
+	e.Router.GET("/api/calendars/caldav/accounts", listCalDAVAccounts)
+	e.Router.POST("/api/calendars/caldav/accounts", createCalDAVAccount)
+	e.Router.DELETE("/api/calendars/caldav/accounts/{id}", deleteCalDAVAccount)
+	e.Router.POST("/api/calendars/caldav/discover", discoverCalDAV)
+	e.Router.POST("/api/calendars/import-caldav", importCalDAV)
 	e.Router.GET("/api/calendars/{id}/export.ics", exportCalendar)
 }
 

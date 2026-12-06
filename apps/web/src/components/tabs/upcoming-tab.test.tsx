@@ -24,6 +24,19 @@ const makeTask = (id: string, title: string, overrides: Partial<Entry> = {}): En
   ...overrides,
 });
 
+const makeEvent = (id: string, title: string, overrides: Partial<Entry> = {}): Entry => ({
+  id,
+  title,
+  description: '',
+  date: '2026-12-07',
+  containerId: 'cal-1',
+  list: 'Calendar',
+  color: '#654321',
+  type: 'event',
+  fields: {},
+  ...overrides,
+});
+
 describe('isUpcomingTask', () => {
   const now = new Date('2026-12-06T12:00:00Z');
 
@@ -117,5 +130,67 @@ describe('UpcomingTab', () => {
     expect(html).toContain('Reached start task');
     expect(html).not.toContain('Future start task');
     expect(html).not.toContain('Completed task');
+  });
+
+  it('hides the events section and uses single-column layout when there are no upcoming events', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+
+    entries.splice(0, entries.length, makeTask('t1', 'Only task'));
+
+    const html = renderToStaticMarkup(
+      <UpcomingTab onEdit={() => undefined} onChanged={() => undefined} onOpenMonth={() => undefined} />,
+    );
+
+    expect(html).toContain('aria-label="Upcoming tasks"');
+    expect(html).not.toContain('aria-label="Upcoming events"');
+    expect(html).not.toContain('No upcoming events.');
+    expect(html).toContain('upcoming-columns is-single');
+  });
+
+  it('hides the tasks section and uses single-column layout when there are no upcoming tasks', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+
+    entries.splice(0, entries.length, makeEvent('e1', 'Only event'));
+
+    const html = renderToStaticMarkup(
+      <UpcomingTab onEdit={() => undefined} onChanged={() => undefined} onOpenMonth={() => undefined} />,
+    );
+
+    expect(html).toContain('aria-label="Upcoming events"');
+    expect(html).not.toContain('aria-label="Upcoming tasks"');
+    expect(html).not.toContain('No upcoming tasks.');
+    expect(html).toContain('upcoming-columns is-single');
+  });
+
+  it('hides both sections when there are neither upcoming tasks nor events', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+
+    entries.splice(0, entries.length);
+
+    const html = renderToStaticMarkup(
+      <UpcomingTab onEdit={() => undefined} onChanged={() => undefined} onOpenMonth={() => undefined} />,
+    );
+
+    expect(html).not.toContain('aria-label="Upcoming tasks"');
+    expect(html).not.toContain('aria-label="Upcoming events"');
+    expect(html).not.toContain('upcoming-columns');
+  });
+
+  it('shows both sections in two-column layout when both tasks and events exist', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
+
+    entries.splice(0, entries.length, makeTask('t1', 'Task one'), makeEvent('e1', 'Event one'));
+
+    const html = renderToStaticMarkup(
+      <UpcomingTab onEdit={() => undefined} onChanged={() => undefined} onOpenMonth={() => undefined} />,
+    );
+
+    expect(html).toContain('aria-label="Upcoming tasks"');
+    expect(html).toContain('aria-label="Upcoming events"');
+    expect(html).not.toContain('is-single');
   });
 });

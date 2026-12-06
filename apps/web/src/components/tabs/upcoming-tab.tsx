@@ -172,8 +172,8 @@ export function UpcomingTab({
   };
 
   const activeContainers = getActiveContainers(lists);
-  const showTasks = filter === 'all' || filter === 'task';
-  const showEvents = filter === 'all' || filter === 'event';
+  const showTasks = (filter === 'all' || filter === 'task') && visibleTasks.length > 0;
+  const showEvents = (filter === 'all' || filter === 'event') && visibleEvents.length > 0;
 
   return (
     <>
@@ -231,13 +231,11 @@ export function UpcomingTab({
           </div>
         </div>
       )}
-      <section className={`upcoming-columns ${showTasks && showEvents ? '' : 'is-single'}`}>
-        {showTasks && (
-          <div className="upcoming-column" aria-label="Upcoming tasks">
-            <h2>Tasks</h2>
-            {visibleTasks.length === 0 ? (
-              <p className="upcoming-empty">No upcoming tasks.</p>
-            ) : (
+      {(showTasks || showEvents) && (
+        <section className={`upcoming-columns ${showTasks && showEvents ? '' : 'is-single'}`}>
+          {showTasks && (
+            <div className="upcoming-column" aria-label="Upcoming tasks">
+              <h2>Tasks</h2>
               <div className="upcoming-list">
                 {visibleTasks.map((entry) => (
                   <article
@@ -280,33 +278,29 @@ export function UpcomingTab({
                   </article>
                 ))}
               </div>
-            )}
-            {hiddenTaskCount > 0 && (
-              <button
-                type="button"
-                className="upcoming-more-btn"
-                onClick={() => setShowAllTasks((open) => !open)}
-              >
-                {showAllTasks ? (
-                  <>
-                    <ChevronUp size={15} /> Show fewer tasks
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown size={15} /> {hiddenTaskCount} more{' '}
-                    {hiddenTaskCount === 1 ? 'task' : 'tasks'}
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-        )}
-        {showEvents && (
-          <div className="upcoming-column" aria-label="Upcoming events">
-            <h2>Events</h2>
-            {visibleEvents.length === 0 ? (
-              <p className="upcoming-empty">No upcoming events.</p>
-            ) : (
+              {hiddenTaskCount > 0 && (
+                <button
+                  type="button"
+                  className="upcoming-more-btn"
+                  onClick={() => setShowAllTasks((open) => !open)}
+                >
+                  {showAllTasks ? (
+                    <>
+                      <ChevronUp size={15} /> Show fewer tasks
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown size={15} /> {hiddenTaskCount} more{' '}
+                      {hiddenTaskCount === 1 ? 'task' : 'tasks'}
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
+          {showEvents && (
+            <div className="upcoming-column" aria-label="Upcoming events">
+              <h2>Events</h2>
               <div className="upcoming-list">
                 {visibleEvents.map((entry) => (
                   <article className="upcoming-item" key={entry.id}>
@@ -332,28 +326,28 @@ export function UpcomingTab({
                   </article>
                 ))}
               </div>
-            )}
-            {hiddenEventCount > 0 && (
-              <button
-                type="button"
-                className="upcoming-more-btn"
-                onClick={() => setShowAllEvents((open) => !open)}
-              >
-                {showAllEvents ? (
-                  <>
-                    <ChevronUp size={15} /> Show fewer events
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown size={15} /> {hiddenEventCount} more{' '}
-                    {hiddenEventCount === 1 ? 'event' : 'events'}
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-        )}
-      </section>
+              {hiddenEventCount > 0 && (
+                <button
+                  type="button"
+                  className="upcoming-more-btn"
+                  onClick={() => setShowAllEvents((open) => !open)}
+                >
+                  {showAllEvents ? (
+                    <>
+                      <ChevronUp size={15} /> Show fewer events
+                    </>
+                  ) : (
+                    <>
+                      <ChevronDown size={15} /> {hiddenEventCount} more{' '}
+                      {hiddenEventCount === 1 ? 'event' : 'events'}
+                    </>
+                  )}
+                </button>
+              )}
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }

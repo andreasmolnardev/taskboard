@@ -6,6 +6,13 @@ test('entry modal renders as centered dialog on desktop and bottom sheet on mobi
 }, testInfo) => {
   const owner = 'modaluser0001';
   const list = { id: 'modallist0001', owner, name: 'Tasks', color: '#123456', description: '' };
+  const calendar = {
+    id: 'modalcal0001',
+    owner,
+    name: 'Personal',
+    color: '#2d6a4f',
+    description: '',
+  };
   await context.addInitScript(
     ({ owner }) => {
       if (!localStorage.getItem('pocketbase_auth')) {
@@ -26,8 +33,17 @@ test('entry modal renders as centered dialog on desktop and bottom sheet on mobi
     if (url.pathname === '/api/sync/pull') {
       await route.fulfill({
         json: {
-          cursor: 1,
-          changes: [{ collection: 'lists', id: list.id, revision: 1, deleted: false, record: list }],
+          cursor: 2,
+          changes: [
+            { collection: 'lists', id: list.id, revision: 1, deleted: false, record: list },
+            {
+              collection: 'calendars',
+              id: calendar.id,
+              revision: 2,
+              deleted: false,
+              record: calendar,
+            },
+          ],
         },
       });
     } else if (url.pathname === '/api/realtime') {
@@ -47,6 +63,13 @@ test('entry modal renders as centered dialog on desktop and bottom sheet on mobi
 
   for (const tabName of ['Task', 'Event'] as const) {
     await page.getByRole('tab', { name: tabName }).click();
+    if (tabName === 'Event') {
+      const primaryFields = modal.locator('.event-primary-fields');
+      await expect(primaryFields.getByLabel('Calendar')).toBeVisible();
+      await expect(primaryFields.getByLabel('Calendar')).toHaveValue(calendar.id);
+      await expect(primaryFields.getByLabel('Start', { exact: true })).toBeVisible();
+      await expect(primaryFields.getByLabel('End', { exact: true })).toBeVisible();
+    }
     const box = await modal.boundingBox();
     expect(box).not.toBeNull();
     const radius = await modal.evaluate((el) => {

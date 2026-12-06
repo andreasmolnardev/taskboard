@@ -407,7 +407,7 @@ func (s PocketBaseReminderStore) ClaimDue(ctx context.Context, now time.Time, li
 	}
 	params := dbx.Params{"now": parsedNow}
 	if s.Channel != "" {
-		filter += " && channel = {:channel}"
+		filter = "(" + filter + ") && channel = {:channel}"
 		params["channel"] = string(s.Channel)
 	}
 

@@ -170,3 +170,41 @@ func addNotificationTestRecord(t *testing.T, app core.App, collectionName string
 	}
 	return record
 }
+
+func TestPocketBaseReminderStoreClaimDueFiltersChannelForPending(t *testing.T) {
+	server := newHTTPIntegrationServer(t)
+	owner := integrationUser(t, server.app, "claim-channel@example.test")
+	list := integrationRecord(t, server.app, "lists", map[string]any{"owner": owner.Id, "name": "Tasks"})
+	todo := integrationRecord(t, server.app, "todos", map[string]any{"owner": owner.Id, "list": list.Id, "title": "Channel test"})
+
+	due := time.Now().UTC().Add(-time.Minute).Truncate(time.Second)
+	inApp, err := reminders.New(reminders.TargetTask, todo.Id, due, 0, reminders.ChannelInApp)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := PocketBaseReminderStore{App: server.app}
+	if err := store.Add(context.Background(), inApp); err != nil {
+		t.Fatal(err)
+	}
+	integrationRecord(t, server.app, reminderCollection, map[string]any{
+		"owner":           owner.Id,
+		"key":             "other-channel-key",
+		"target_kind":     string(reminders.TargetTask),
+		"target_id":       todo.Id,
+		"at":              due,
+		"offset":          0,
+		"due_at":          due,
+		"channel":         "email",
+		"status":          string(reminders.StatusPending),
+		"next_attempt_at": due,
+	})
+
+	inAppStore := PocketBaseReminderStore{App: server.app, Channel: reminders.ChannelInApp}
+	claimed, err := inAppStore.ClaimDue(context.Background(), time.Now().UTC(), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(claimed) != 1 || claimed[0].Channel != reminders.ChannelInApp {
+		t.Fatalf("expected only 1 in-app reminder claimed, got %+v", claimed)
+	}
+}

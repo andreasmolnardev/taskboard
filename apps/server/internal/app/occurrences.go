@@ -314,6 +314,12 @@ func calendarOccurrences(app core.App, owner string, params occurrenceParams) ([
 		}
 		overrides[parent][record.GetString("recurrence_id")] = record
 	}
+	// A recurring-only query with no series is a valid empty result. Return
+	// before doing any recurrence expansion so unrelated events cannot turn it
+	// into a limit or parsing error.
+	if params.RecurringOnly && len(masters) == 0 {
+		return []occurrenceResult{}, nil
+	}
 	for _, record := range masters {
 		component, err := occurrenceComponent(record)
 		if err != nil {

@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -13,6 +14,8 @@ import (
 )
 
 func TestCalDAVImportDiscoverAndImportFlow(t *testing.T) {
+	allowPrivateCalDAVHosts = true
+	t.Cleanup(func() { allowPrivateCalDAVHosts = false })
 	eventTitle := "Remote Standup"
 	todoTitle := "Buy Milk"
 
@@ -367,5 +370,53 @@ END:VCALENDAR</c:calendar-data></d:prop>
 	})
 	if err != nil {
 		t.Fatalf("import by accountId failed: %v", err)
+	}
+}
+
+func TestCalDAVImportBlocksPrivateAndLoopbackHosts(t *testing.T) {
+	allowPrivateCalDAVHosts = false
+	for _, raw := range []string{
+		"http://127.0.0.1:8080/dav/",
+		"http://localhost/dav/",
+		"http://169.254.169.254/latest/meta-data/",
+		"http://10.0.0.1/dav/",
+		"http://[::1]/dav/",
+	} {
+		if _, err := parseCalDAVURL(raw); err == nil {
+			t.Fatalf("expected parseCalDAVURL(%q) to fail", raw)
+		}
+	}
+
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer remote.Close()
+
+	origin, _ := url.Parse(remote.URL)
+	client := newCalDAVHTTPClient(origin, "", "")
+	if _, err := client.Get(remote.URL); err == nil {
+		t.Fatalf("expected HTTP client to block loopback dial to %s", remote.URL)
+	}
+}
+
+func TestCalDAVImportDoesNotLeakAuthOnHTTPSDowngrade(t *testing.T) {
+	origin, _ := url.Parse("https://cal.example.com/dav/")
+	client := newCalDAVHTTPClient(origin, "alice", "secret")
+
+	req, _ := http.NewRequest(http.MethodGet, "http://cal.example.com/dav/next", nil)
+	req.Header.Set("Authorization", basicAuthHeader("alice", "secret"))
+	if err := client.CheckRedirect(req, []*http.Request{req}); err != nil {
+		t.Fatalf("unexpected redirect error: %v", err)
+	}
+	if got := req.Header.Get("Authorization"); got != "" {
+		t.Fatalf("expected Authorization header to be stripped on https->http downgrade, got %q", got)
+	}
+
+	httpsReq, _ := http.NewRequest(http.MethodGet, "https://cal.example.com/dav/next", nil)
+	if err := client.CheckRedirect(httpsReq, []*http.Request{httpsReq}); err != nil {
+		t.Fatalf("unexpected redirect error: %v", err)
+	}
+	if got := httpsReq.Header.Get("Authorization"); got != basicAuthHeader("alice", "secret") {
+		t.Fatalf("expected Authorization header on same-host https redirect, got %q", got)
 	}
 }

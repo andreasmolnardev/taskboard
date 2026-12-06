@@ -2035,7 +2035,6 @@ footer .sync-dot {
   max-height: calc(100vh - 40px);
   overflow-y: auto;
   box-shadow: 0 25px 80px rgba(0, 0, 0, 0.18);
-  transition: height 220ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .modal-backdrop.is-closing .composer {
   animation: modal-content-exit 180ms ease-in both;

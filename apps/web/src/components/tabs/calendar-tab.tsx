@@ -6,6 +6,7 @@ import { entries, formatDate, formatDateKey, getWeekStart, type Entry } from '..
 
 import { FullMonthCalendar } from '../full-month-calendar';
 import { TimeGrid, type TimeGridEvent } from '../time-grid';
+import { MobileHeaderActions } from '../app/mobile-header-slot';
 
 function getWeekNumber(date: Date) {
   const thursday = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
@@ -199,31 +200,82 @@ export function CalendarTab({
     });
   };
 
+  const showTodayButton =
+    view === 'month'
+      ? selectedDate.getFullYear() !== today.getFullYear() ||
+        selectedDate.getMonth() !== today.getMonth()
+      : !todayVisible;
+
   return (
     <div className="calendar-page">
+      <MobileHeaderActions>
+        <div className="filter-wrap">
+          <button
+            type="button"
+            className={`relative rounded-md p-2 text-muted-foreground hover:bg-muted ${filter !== 'all' ? 'text-primary' : ''}`}
+            aria-label="Filter calendar"
+            aria-expanded={filterOpen}
+            onClick={() => setFilterOpen(!filterOpen)}
+          >
+            <Filter className="size-4" />
+            {filter !== 'all' && (
+              <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary" />
+            )}
+          </button>
+          {filterOpen && (
+            <div className="popover filter-popover">
+              <strong>Show only</strong>
+              {(['all', 'task', 'event'] as const).map((value) => (
+                <button
+                  key={value}
+                  onClick={() => {
+                    setFilter(value);
+                    setFilterOpen(false);
+                  }}
+                >
+                  <span className={`radio ${filter === value ? 'checked' : ''}`} />
+                  {value === 'all' ? 'Everything' : `${value[0].toUpperCase()}${value.slice(1)}s`}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </MobileHeaderActions>
       <header className="page-header">
         <div className="calendar-heading-group">
           <h1>{heading}</h1>
-          {view === 'month' && (
-            <div className="calendar-month-navigation" aria-label="Change month">
+          <div className="flex items-center gap-2">
+            {showTodayButton && (
               <button
                 type="button"
-                className="calendar-month-arrow"
-                aria-label="Previous month"
-                onClick={() => shiftMonth(-1)}
+                className="button button-quiet calendar-today-button md:hidden"
+                aria-label="Jump to today"
+                onClick={jumpToToday}
               >
-                <ChevronLeft size={18} />
+                Today
               </button>
-              <button
-                type="button"
-                className="calendar-month-arrow"
-                aria-label="Next month"
-                onClick={() => shiftMonth(1)}
-              >
-                <ChevronRight size={18} />
-              </button>
-            </div>
-          )}
+            )}
+            {view === 'month' && (
+              <div className="calendar-month-navigation" aria-label="Change month">
+                <button
+                  type="button"
+                  className="calendar-month-arrow"
+                  aria-label="Previous month"
+                  onClick={() => shiftMonth(-1)}
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <button
+                  type="button"
+                  className="calendar-month-arrow"
+                  aria-label="Next month"
+                  onClick={() => shiftMonth(1)}
+                >
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
         <Tabs
           value={view}
@@ -249,10 +301,10 @@ export function CalendarTab({
           </TabsList>
         </Tabs>
         <div className="header-actions">
-          {(view === 'month' || !todayVisible) && (
+          {showTodayButton && (
             <button
               type="button"
-              className="button button-quiet calendar-today-button"
+              className="button button-quiet calendar-today-button hidden md:inline-flex"
               aria-label="Jump to today"
               onClick={jumpToToday}
             >

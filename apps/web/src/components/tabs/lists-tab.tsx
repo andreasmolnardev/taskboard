@@ -7,6 +7,7 @@ import type { ResourceQuery } from '../../lib/slopstack/resource-client';
 import { taskResource } from '../../resources/taskboard';
 import { taskboardLayout } from '../../layouts/taskboard-layout';
 import { offlineCollection } from '../../offline';
+import { MobileHeaderActions } from '../app/mobile-header-slot';
 
 export function ListsTab({
   onAdd,
@@ -337,7 +338,17 @@ export function ListsTab({
   );
   return (
     <>
-      <header className="page-header">
+      <MobileHeaderActions>
+        <button
+          type="button"
+          className="rounded-md p-2 text-muted-foreground hover:bg-muted"
+          aria-label="Add list"
+          onClick={onAdd}
+        >
+          <Plus className="size-4" />
+        </button>
+      </MobileHeaderActions>
+      <header className="page-header mobile-header-hidden">
         <h1>Lists</h1>
         <button className="button button-primary" onClick={onAdd}>
           <Plus size={17} /> Add list

@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronUp, Filter, MoreHorizontal } from 'lucide-re
 import { entries, formatDate, formatDateKey, getActiveContainers, lists, type Entry } from '../../data';
 import { offlineCollection } from '../../offline';
 import { CalendarMonth } from '../calendar-month';
+import { MobileHeaderActions } from '../app/mobile-header-slot';
 
 const DEFAULT_VISIBLE = 5;
 
@@ -177,7 +178,40 @@ export function UpcomingTab({
 
   return (
     <>
-      <header className="page-header">
+      <MobileHeaderActions>
+        <div className="filter-wrap">
+          <button
+            type="button"
+            className={`relative rounded-md p-2 text-muted-foreground hover:bg-muted ${filter !== 'all' ? 'text-primary' : ''}`}
+            aria-label="Filter upcoming"
+            aria-expanded={filterOpen}
+            onClick={() => setFilterOpen(!filterOpen)}
+          >
+            <Filter className="size-4" />
+            {filter !== 'all' && (
+              <span className="absolute right-1.5 top-1.5 size-1.5 rounded-full bg-primary" />
+            )}
+          </button>
+          {filterOpen && (
+            <div className="popover filter-popover">
+              <strong>Show only</strong>
+              {(['all', 'task', 'event'] as const).map((value) => (
+                <button
+                  key={value}
+                  onClick={() => {
+                    setFilter(value);
+                    setFilterOpen(false);
+                  }}
+                >
+                  <span className={`radio ${filter === value ? 'checked' : ''}`} />
+                  {value === 'all' ? 'Everything' : `${value[0].toUpperCase()}${value.slice(1)}s`}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </MobileHeaderActions>
+      <header className="page-header mobile-header-hidden">
         <h1>Upcoming</h1>
         <div className="header-actions">
           <div className="filter-wrap">

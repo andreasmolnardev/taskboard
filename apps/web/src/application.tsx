@@ -51,6 +51,13 @@ function TaskboardShell({ children }: { children: ReactNode }) {
     { id: 'search', label: 'Search', icon: Search },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
+  const mobileNavItems = items.filter((item) => item.id !== 'settings');
+  const activeTitle = items.find((item) => item.id === activeId)?.label ?? 'Upcoming';
+  const userRecord = pb.authStore.record;
+  const profileInitial = String(userRecord?.name || userRecord?.email || 'U')
+    .trim()
+    .charAt(0)
+    .toUpperCase();
   const onNavigate = (id: string) => {
     if (id === 'upcoming') void navigate({ to: '/' });
     else if (id === 'calendar') void navigate({ to: '/calendar', search: { month: undefined } });
@@ -63,10 +70,15 @@ function TaskboardShell({ children }: { children: ReactNode }) {
     <div className="pb-16 md:pb-0" data-taskboard-shell>
       <ApplicationShell
         brand={
-          <span className="relative inline-flex items-center justify-center">
-            <CheckSquare className="size-5 shrink-0" aria-hidden="true" />
-            <span className="sr-only">Taskboard</span>
-            <OfflineStatus />
+          <span className="inline-flex items-center gap-2.5">
+            <span className="relative inline-flex items-center justify-center">
+              <CheckSquare className="size-5 shrink-0" aria-hidden="true" />
+              <span className="sr-only">Taskboard</span>
+              <OfflineStatus />
+            </span>
+            <span className="text-[17px] font-semibold tracking-tight md:hidden">
+              {activeTitle}
+            </span>
           </span>
         }
         items={items}
@@ -74,26 +86,42 @@ function TaskboardShell({ children }: { children: ReactNode }) {
         navigationStyle="rail"
         onNavigate={onNavigate}
         account={
-          <button
-            type="button"
-            className="relative rounded-md p-2 text-muted-foreground hover:bg-muted"
-            aria-label={`Notifications${notificationCount ? `, ${notificationCount} active` : ''}`}
-            onClick={() => window.dispatchEvent(new Event('taskboard-open-notifications'))}
-          >
-            <Bell className="size-4" />
-            {notificationCount > 0 && (
-              <span className="absolute -right-1 -top-1 rounded-full bg-destructive px-1.5 text-[10px] leading-4 text-destructive-foreground">
-                {notificationCount}
-              </span>
-            )}
-          </button>
+          <div className="flex items-center gap-1">
+            <div id="mobile-header-actions" className="flex items-center gap-1 md:hidden" />
+            <button
+              type="button"
+              className="relative rounded-md p-2 text-muted-foreground hover:bg-muted"
+              aria-label={`Notifications${notificationCount ? `, ${notificationCount} active` : ''}`}
+              onClick={() => window.dispatchEvent(new Event('taskboard-open-notifications'))}
+            >
+              <Bell className="size-4" />
+              {notificationCount > 0 && (
+                <span className="absolute -right-1 -top-1 rounded-full bg-destructive px-1.5 text-[10px] leading-4 text-destructive-foreground">
+                  {notificationCount}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('settings')}
+              aria-label="Settings"
+              aria-current={activeId === 'settings' ? 'page' : undefined}
+              className={`ml-0.5 inline-flex size-8 items-center justify-center rounded-full border text-xs font-semibold transition-colors md:hidden ${
+                activeId === 'settings'
+                  ? 'border-primary bg-primary text-primary-foreground'
+                  : 'border-border bg-muted text-foreground hover:bg-accent'
+              }`}
+            >
+              {profileInitial}
+            </button>
+          </div>
         }
       >
         {children}
       </ApplicationShell>
       <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 px-2 py-1 backdrop-blur md:hidden">
         <NavigationLinks
-          items={items}
+          items={mobileNavItems}
           activeId={activeId}
           layout="bottom"
           label="Primary navigation"

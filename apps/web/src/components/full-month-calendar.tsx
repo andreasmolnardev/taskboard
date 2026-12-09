@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { MoreHorizontal, Square, X } from 'lucide-react';
 import { entries, formatDateKey, getWeekStart, type Entry } from '../data';
+import { useIsMobile } from '../hooks/use-mobile';
 
 function formatEntryTime(entry: Entry) {
   const rawValue = entry.type === 'task' ? entry.fields?.due_date : entry.fields?.start_date;
@@ -41,6 +42,7 @@ export function FullMonthCalendar({
   onEntryEdit?: (entry: Entry) => void;
 }) {
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
+  const isMobile = useIsMobile();
   const monthStart = new Date(year, month, 1);
   const weekStart = getWeekStart() === 'monday' ? 1 : 0;
   const firstDayOffset = (monthStart.getDay() - weekStart + 7) % 7;
@@ -70,7 +72,7 @@ export function FullMonthCalendar({
             ),
           )
           .map((day) => (
-            <strong key={day}>{day}</strong>
+            <strong key={day}>{isMobile ? day.slice(0, 3) : day}</strong>
           ))}
       </div>
       <div className="full-month-grid" aria-label={monthName}>

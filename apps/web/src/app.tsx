@@ -86,6 +86,8 @@ export function App() {
   const [taskEventOnlyComposer, setTaskEventOnlyComposer] = useState(false);
   const [editingEntry, setEditingEntry] = useState<import('./data').Entry | null>(null);
   const [initialDate, setInitialDate] = useState<string | null>(null);
+  const [initialTitle, setInitialTitle] = useState<string | null>(null);
+  const [initialListId, setInitialListId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [dataError, setDataError] = useState('');
   const [offlineReadyUser, setOfflineReadyUser] = useState('');
@@ -183,6 +185,8 @@ export function App() {
     setComposerOpen(false);
     setEditingEntry(null);
     setInitialDate(null);
+    setInitialTitle(null);
+    setInitialListId(null);
     setListOnlyComposer(false);
     setTaskEventOnlyComposer(false);
   }, [authUserId]);
@@ -191,6 +195,8 @@ export function App() {
       const type = (event as CustomEvent<{ type?: string }>).detail?.type ?? 'task';
       setEditingEntry(null);
       setInitialDate(null);
+      setInitialTitle(null);
+      setInitialListId(null);
       setCreateType(type);
       setListOnlyComposer(false);
       setTaskEventOnlyComposer(false);
@@ -451,6 +457,8 @@ export function App() {
         if (composerOpen) {
           setComposerOpen(false);
           setEditingEntry(null);
+          setInitialTitle(null);
+          setInitialListId(null);
         }
         if (notificationsOpen) {
           setNotificationsOpen(false);
@@ -469,6 +477,8 @@ export function App() {
         event.preventDefault();
         setEditingEntry(null);
         setInitialDate(null);
+        setInitialTitle(null);
+        setInitialListId(null);
         setCreateType('task');
         setListOnlyComposer(false);
         setTaskEventOnlyComposer(false);
@@ -498,12 +508,24 @@ export function App() {
   const editEntry = (entry: import('./data').Entry) => {
     setEditingEntry(entry);
     setInitialDate(null);
+    setInitialTitle(null);
+    setInitialListId(null);
     setCreateType(entry.type);
     setListOnlyComposer(false);
     setTaskEventOnlyComposer(true);
     setComposerOpen(true);
   };
   const bindings = {
+    onExpandAddTask: (draft: { title: string; listId: string }) => {
+      setEditingEntry(null);
+      setInitialDate(null);
+      setInitialTitle(draft.title);
+      setInitialListId(draft.listId);
+      setCreateType('task');
+      setListOnlyComposer(false);
+      setTaskEventOnlyComposer(true);
+      setComposerOpen(true);
+    },
     onChanged: () => {
       retryOfflineSync();
       setRefreshKey((key) => key + 1);
@@ -512,6 +534,8 @@ export function App() {
     onAddList: () => {
       setEditingEntry(null);
       setInitialDate(null);
+      setInitialTitle(null);
+      setInitialListId(null);
       setCreateType('list');
       setListOnlyComposer(true);
       setTaskEventOnlyComposer(false);
@@ -526,6 +550,8 @@ export function App() {
     onOpenDay: (date: Date) => {
       setEditingEntry(null);
       setInitialDate(formatDateKey(date));
+      setInitialTitle(null);
+      setInitialListId(null);
       setCreateType('event');
       setListOnlyComposer(false);
       setTaskEventOnlyComposer(true);
@@ -586,6 +612,8 @@ export function App() {
           if (entry) {
             setEditingEntry(entry);
             setInitialDate(null);
+            setInitialTitle(null);
+            setInitialListId(null);
             setCreateType(entry.type);
             setListOnlyComposer(false);
             setTaskEventOnlyComposer(true);
@@ -629,6 +657,8 @@ export function App() {
         color={createColor}
         editing={editingEntry}
         initialDate={initialDate}
+        initialTitle={initialTitle}
+        initialListId={initialListId}
         onTypeChange={setCreateType}
         onOpenTask={(taskId) => {
           const target = entries.find((item) => (item.masterId ?? item.id) === taskId);
@@ -638,12 +668,16 @@ export function App() {
           setComposerOpen(false);
           setEditingEntry(null);
           setInitialDate(null);
+          setInitialTitle(null);
+          setInitialListId(null);
           setListOnlyComposer(false);
           setTaskEventOnlyComposer(false);
         }}
         onCreated={() => {
           setEditingEntry(null);
           setInitialDate(null);
+          setInitialTitle(null);
+          setInitialListId(null);
           setListOnlyComposer(false);
           setTaskEventOnlyComposer(false);
           setRefreshKey((key) => key + 1);

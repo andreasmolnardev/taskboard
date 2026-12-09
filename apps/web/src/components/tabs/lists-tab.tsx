@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDownWideNarrow, ChevronDown, ChevronRight, Filter, Kanban, List, MoreHorizontal, Plus } from 'lucide-react';
-import { entries, getActiveContainers, lists, type Entry, type EntryContainer } from '../../data';
+import { ArrowDownWideNarrow, ChevronDown, ChevronRight, Filter, Kanban, List, MoreHorizontal, Plus, Maximize2, CornerDownLeft } from 'lucide-react';
+import { entries, getActiveContainers, getActiveDefaultListId, lists, type Entry, type EntryContainer } from '../../data';
+import { pb } from '../../api/pocketbase';
 import { EntryRow } from '../entry-row';
 import { renderLayout } from '../../lib/slopstack';
 import type { ResourceQuery } from '../../lib/slopstack/resource-client';
@@ -13,10 +14,12 @@ export function ListsTab({
   onAdd,
   onEdit,
   onChanged,
+  onExpandAddTask,
 }: {
   onAdd: () => void;
   onEdit: (entry: Entry) => void;
   onChanged: () => void;
+  onExpandAddTask?: (draft: { title: string; listId: string }) => void;
 }) {
   const taskLists = getActiveContainers(lists).filter((list) => list.kind === 'list');
   const menuRef = useRef<HTMLDivElement>(null);
@@ -35,6 +38,33 @@ export function ListsTab({
     };
   }, []);
   const [selected, setSelected] = useState('');
+  const [defaultListId, setDefaultListId] = useState(() => getActiveDefaultListId(pb.authStore.record?.id ?? 'anonymous', taskLists));
+  const [inlineTitle, setInlineTitle] = useState('');
+  const [inlineError, setInlineError] = useState('');
+  const [inlineBusy, setInlineBusy] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const targetListId = selected || defaultListId;
+  useEffect(() => {
+    const refresh = () => setDefaultListId(getActiveDefaultListId(pb.authStore.record?.id ?? 'anonymous', getActiveContainers(lists).filter((list) => list.kind === 'list')));
+    refresh();
+    window.addEventListener('taskboard-default-list-change', refresh);
+    return () => window.removeEventListener('taskboard-default-list-change', refresh);
+  }, []);
+  useEffect(() => { setInlineError(''); }, [targetListId]);
+  const submitInline = async () => {
+    const title = inlineTitle.trim();
+    if (!title || inlineBusy || !targetListId) return;
+    setInlineBusy(true);
+    try {
+      await offlineCollection('todos').create({ title, list: targetListId, completed: false, status: 'NEEDS-ACTION' });
+      setInlineTitle('');
+      setInlineError('');
+      onChanged();
+      inputRef.current?.focus();
+    } catch {
+      setInlineError('Could not add task. Please try again.');
+    } finally { setInlineBusy(false); }
+  };
   const [projectView, setProjectView] = useState<'list' | 'board'>('list');
   const [projectMetaOpen, setProjectMetaOpen] = useState(false);
   const [completedOpen, setCompletedOpen] = useState(false);
@@ -300,10 +330,9 @@ export function ListsTab({
             </section>
           ))}
         </div>
-      ) : filteredEntries.length === 0 ? (
-        <p className="upcoming-empty">No tasks match this view.</p>
       ) : (
         <div className="list-entries-stack">
+          {filteredEntries.length === 0 && !targetListId && <p className="upcoming-empty">No tasks match this view.</p>}
           {completedEntries.length > 0 && (
             <div className="completed-section">
               <button
@@ -325,8 +354,15 @@ export function ListsTab({
               )}
             </div>
           )}
-          {activeEntries.length > 0 && (
+          {(activeEntries.length > 0 || targetListId) && (
             <div className="list-entries">
+              {targetListId && <div className="inline-task-add">
+                <Plus size={18} />
+                <input ref={inputRef} type="text" placeholder="Add a task..." aria-label="New task title" value={inlineTitle} onChange={(event) => { setInlineTitle(event.target.value); setInlineError(''); }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void submitInline(); } }} />
+                <button type="button" aria-label="Open full task form" title="Open full task form" onClick={() => { onExpandAddTask?.({ title: inlineTitle, listId: targetListId }); setInlineTitle(''); }}><Maximize2 size={16} /></button>
+                <button type="button" aria-label="Add task" title="Add task" disabled={!inlineTitle.trim() || inlineBusy} onClick={() => void submitInline()}><CornerDownLeft size={16} /></button>
+                {inlineError && <span role="alert">{inlineError}</span>}
+              </div>}
               {activeEntries.map((entry) => (
                 <EntryRow entry={entry} key={entry.id} onEdit={onEdit} onChanged={onChanged} />
               ))}

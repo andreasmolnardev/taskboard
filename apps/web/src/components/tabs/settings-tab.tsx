@@ -32,6 +32,8 @@ import {
   accentColors,
   fontSizes,
   getActiveContainers,
+  getActiveDefaultListId,
+  setDefaultListId,
   getWeekStart,
   lists,
   weekStartStorageKey,
@@ -50,6 +52,7 @@ const settingsSections: SettingsSection[] = import.meta.env.DEV
 export function SettingsTab({ onChanged }: { onChanged?: () => void }) {
   const { theme, setTheme } = useTheme();
   const userId = pb.authStore.record?.id ?? 'anonymous';
+  const [defaultListId, setDefaultList] = useState(() => getActiveDefaultListId(userId, lists));
   const settingsStore = useMemo(
     () =>
       createSettingsStore(taskboardSettings, {
@@ -1251,6 +1254,22 @@ export function SettingsTab({ onChanged }: { onChanged?: () => void }) {
               </div>
             </div>
             <div className="settings-section calendar-settings">
+              <label>
+                Default list
+                <select
+                  value={getActiveContainers(lists).some((container) => container.kind === 'list' && container.id === defaultListId) ? defaultListId : ''}
+                  onChange={(event) => {
+                    setDefaultListId(userId, event.target.value);
+                    setDefaultList(event.target.value);
+                    onChanged?.();
+                  }}
+                >
+                  <option value="">None</option>
+                  {getActiveContainers(lists).filter((container) => container.kind === 'list').map((container) => (
+                    <option key={container.id} value={container.id}>{container.name}</option>
+                  ))}
+                </select>
+              </label>
               <ContainerManager
                 containers={managedContainers}
                 onUpdate={updateContainer}

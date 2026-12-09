@@ -99,10 +99,10 @@ Add an inline task-creation row as the first item of the active task list in the
 
 ## Acceptance Criteria
 
-- [ ] On a specific list in List view, the inline add row appears as the first item of the active tasks list (below Completed toggle if present), including when the list is empty.
-- [ ] Row displays `+` icon on the left, title input in the middle, expand icon to the left of the save icon, and enter/arrow-right save icon on the right.
-- [ ] Pressing Enter or clicking Save creates the task in the target list, clears the input, and refreshes the list.
-- [ ] Clicking Expand opens the full Add Task modal with the typed title and target list pre-filled.
-- [ ] Settings includes a "Default list" selector; when set to an active list, the inline row also appears on "All lists" and targets that list.
-- [ ] Inline row is hidden on "All lists" when no valid default list is set, and hidden in Project Board view.
-- [ ] `make test` and `make lint` pass.
+- [x] On a specific list in List view, the inline add row appears as the first item of the active tasks list (below Completed toggle if present), including when the list is empty.
+- [x] Row displays `+` icon on the left, title input in the middle, expand icon to the left of the save icon, and enter/arrow-right save icon on the right.
+- [x] Pressing Enter or clicking Save creates the task in the target list, clears the input, and refreshes the list.
+- [x] Clicking Expand opens the full Add Task modal with the typed title and target list pre-filled.
+- [x] Settings includes a "Default list" selector; when set to an active list, the inline row also appears on "All lists" and targets that list.
+- [x] Inline row is hidden on "All lists" when no valid default list is set, and hidden in Project Board view.
+- [x] `make test` and `make lint` pass.

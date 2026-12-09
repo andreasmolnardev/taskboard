@@ -1696,6 +1696,15 @@ kbd {
   margin-bottom: 5px;
   font-size: 14px;
 }
+.settings-select {
+  min-width: 160px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 13px;
+}
 .custom-theme-settings {
   align-items: flex-start;
 }

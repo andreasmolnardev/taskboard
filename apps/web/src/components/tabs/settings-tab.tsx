@@ -1253,23 +1253,38 @@ export function SettingsTab({ onChanged }: { onChanged?: () => void }) {
                 </button>
               </div>
             </div>
-            <div className="settings-section calendar-settings">
-              <label>
-                Default list
-                <select
-                  value={getActiveContainers(lists).some((container) => container.kind === 'list' && container.id === defaultListId) ? defaultListId : ''}
-                  onChange={(event) => {
-                    setDefaultListId(userId, event.target.value);
-                    setDefaultList(event.target.value);
-                    onChanged?.();
-                  }}
-                >
-                  <option value="">None</option>
-                  {getActiveContainers(lists).filter((container) => container.kind === 'list').map((container) => (
-                    <option key={container.id} value={container.id}>{container.name}</option>
+            <div className="settings-section">
+              <div>
+                <h2>Default list</h2>
+                <p>Choose the fallback list for inline task adding in All lists.</p>
+              </div>
+              <select
+                className="settings-select"
+                aria-label="Default list"
+                value={
+                  getActiveContainers(lists).some(
+                    (container) => container.kind === 'list' && container.id === defaultListId,
+                  )
+                    ? defaultListId
+                    : ''
+                }
+                onChange={(event) => {
+                  setDefaultListId(userId, event.target.value);
+                  setDefaultList(event.target.value);
+                  onChanged?.();
+                }}
+              >
+                <option value="">None</option>
+                {getActiveContainers(lists)
+                  .filter((container) => container.kind === 'list')
+                  .map((container) => (
+                    <option key={container.id} value={container.id}>
+                      {container.name}
+                    </option>
                   ))}
-                </select>
-              </label>
+              </select>
+            </div>
+            <div className="settings-section calendar-settings">
               <ContainerManager
                 containers={managedContainers}
                 onUpdate={updateContainer}

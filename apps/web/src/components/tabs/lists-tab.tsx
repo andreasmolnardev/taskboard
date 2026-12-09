@@ -332,6 +332,49 @@ export function ListsTab({
         </div>
       ) : (
         <div className="list-entries-stack">
+          {targetListId && (
+            <div className="inline-task-add">
+              <Plus size={18} />
+              <input
+                ref={inputRef}
+                type="text"
+                placeholder="Add a task..."
+                aria-label="New task title"
+                value={inlineTitle}
+                onChange={(event) => {
+                  setInlineTitle(event.target.value);
+                  setInlineError('');
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    void submitInline();
+                  }
+                }}
+              />
+              <button
+                type="button"
+                aria-label="Open full task form"
+                title="Open full task form"
+                onClick={() => {
+                  onExpandAddTask?.({ title: inlineTitle, listId: targetListId });
+                  setInlineTitle('');
+                }}
+              >
+                <Maximize2 size={16} />
+              </button>
+              <button
+                type="button"
+                aria-label="Add task"
+                title="Add task"
+                disabled={!inlineTitle.trim() || inlineBusy}
+                onClick={() => void submitInline()}
+              >
+                <CornerDownLeft size={16} />
+              </button>
+              {inlineError && <span role="alert">{inlineError}</span>}
+            </div>
+          )}
           {filteredEntries.length === 0 && !targetListId && <p className="upcoming-empty">No tasks match this view.</p>}
           {completedEntries.length > 0 && (
             <div className="completed-section">
@@ -354,15 +397,8 @@ export function ListsTab({
               )}
             </div>
           )}
-          {(activeEntries.length > 0 || targetListId) && (
+          {activeEntries.length > 0 && (
             <div className="list-entries">
-              {targetListId && <div className="inline-task-add">
-                <Plus size={18} />
-                <input ref={inputRef} type="text" placeholder="Add a task..." aria-label="New task title" value={inlineTitle} onChange={(event) => { setInlineTitle(event.target.value); setInlineError(''); }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void submitInline(); } }} />
-                <button type="button" aria-label="Open full task form" title="Open full task form" onClick={() => { onExpandAddTask?.({ title: inlineTitle, listId: targetListId }); setInlineTitle(''); }}><Maximize2 size={16} /></button>
-                <button type="button" aria-label="Add task" title="Add task" disabled={!inlineTitle.trim() || inlineBusy} onClick={() => void submitInline()}><CornerDownLeft size={16} /></button>
-                {inlineError && <span role="alert">{inlineError}</span>}
-              </div>}
               {activeEntries.map((entry) => (
                 <EntryRow entry={entry} key={entry.id} onEdit={onEdit} onChanged={onChanged} />
               ))}

@@ -2790,9 +2790,10 @@ footer .sync-dot {
 .mention-popover { background: var(--card); border: 1px solid var(--border); border-radius: 6px; }
 .mention-popover-item { padding: 6px 8px; cursor: pointer; }
 
-.inline-task-add { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; color: var(--muted); flex-wrap: wrap; }
-.inline-task-add:focus-within { outline: 2px solid var(--primary); outline-offset: -2px; }
-.inline-task-add input { flex: 1; min-width: 8rem; border: 0; outline: 0; background: transparent; color: inherit; }
-.inline-task-add button { display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.inline-task-add { display: flex; align-items: center; gap: 0.75rem; padding: 0.5rem 0.75rem; background: transparent; border: 0; box-shadow: none; color: var(--muted-foreground); flex-wrap: wrap; }
+.inline-task-add:focus-within { outline: none; box-shadow: none; }
+.inline-task-add input { flex: 1; min-width: 8rem; border: 0; outline: 0; background: transparent; box-shadow: none; color: var(--foreground); }
+.inline-task-add input:focus { outline: none; box-shadow: none; }
+.inline-task-add button { display: grid; place-items: center; width: 2rem; height: 2rem; border: 0; background: transparent; box-shadow: none; color: inherit; cursor: pointer; }
 .inline-task-add button:disabled { opacity: 0.5; cursor: default; }
 .inline-task-add [role="alert"] { flex-basis: 100%; }

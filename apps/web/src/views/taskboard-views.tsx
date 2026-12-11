@@ -8,6 +8,7 @@ import type { Entry } from '../data';
 import type { ViewContext } from '../lib/slopstack/types';
 
 export type TaskboardViewBindings = {
+  onCreate: () => void;
   onChanged: () => void;
   onEdit: (entry: Entry) => void;
   onAddList: () => void;
@@ -35,8 +36,8 @@ function useBindings() {
 }
 
 export function UpcomingView() {
-  const { onChanged, onEdit, onOpenMonth } = useBindings();
-  return <UpcomingTab onChanged={onChanged} onEdit={onEdit} onOpenMonth={onOpenMonth} />;
+  const bindings = useBindings();
+  return <UpcomingTab {...bindings} />;
 }
 
 export function CalendarView({ context }: { context: ViewContext }) {

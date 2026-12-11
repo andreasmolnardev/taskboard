@@ -45,6 +45,22 @@ describe('FullMonthCalendar', () => {
     expect(html).not.toContain('After grid');
   });
 
+  it('keeps every entry reachable on a busy day', () => {
+    vi.stubGlobal('localStorage', { getItem: vi.fn(() => 'sunday') });
+    const html = renderToStaticMarkup(
+      <FullMonthCalendar
+        year={2025}
+        month={0}
+        entriesToShow={Array.from({ length: 6 }, (_, index) =>
+          entry(String(index), '2025-01-15', `Meeting ${index + 1}`),
+        )}
+        onDayClick={() => undefined}
+      />,
+    );
+
+    expect(html).toContain('Meeting 6');
+  });
+
   it('renders all-day events as filled bars and timed entries with type-specific markers', () => {
     vi.stubGlobal('localStorage', { getItem: vi.fn(() => 'sunday') });
     const html = renderToStaticMarkup(

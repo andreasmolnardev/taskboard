@@ -71,11 +71,11 @@ function TaskboardShell({ children }: { children: ReactNode }) {
       <ApplicationShell
         brand={
           <span className="inline-flex items-center gap-2.5">
-            <span className="relative inline-flex items-center justify-center">
+            <span className="relative inline-flex size-8 items-center justify-center rounded-[10px] bg-[var(--primary)] text-white">
               <CheckSquare className="size-5 shrink-0" aria-hidden="true" />
-              <span className="sr-only">Taskboard</span>
               <OfflineStatus />
             </span>
+            <span className="hidden text-lg tracking-tight md:inline">Taskboard</span>
             <span className="text-[17px] font-semibold tracking-tight md:hidden">
               {activeTitle}
             </span>
@@ -83,18 +83,19 @@ function TaskboardShell({ children }: { children: ReactNode }) {
         }
         items={items}
         activeId={activeId}
-        navigationStyle="rail"
+        navigationStyle="sidebar"
         onNavigate={onNavigate}
         account={
           <div className="flex items-center gap-1">
             <div id="mobile-header-actions" className="flex items-center gap-1 md:hidden" />
             <button
               type="button"
-              className="relative rounded-md p-2 text-muted-foreground hover:bg-muted"
+              className="relative flex items-center gap-3 rounded-lg p-2 text-sm text-muted-foreground hover:bg-muted"
               aria-label={`Notifications${notificationCount ? `, ${notificationCount} active` : ''}`}
               onClick={() => window.dispatchEvent(new Event('taskboard-open-notifications'))}
             >
               <Bell className="size-4" />
+              <span className="hidden md:inline">Notifications</span>
               {notificationCount > 0 && (
                 <span className="absolute -right-1 -top-1 rounded-full bg-destructive px-1.5 text-[10px] leading-4 text-destructive-foreground">
                   {notificationCount}
@@ -119,7 +120,7 @@ function TaskboardShell({ children }: { children: ReactNode }) {
       >
         {children}
       </ApplicationShell>
-      <nav className="fixed inset-x-0 bottom-0 z-50 border-t bg-background/95 px-2 py-1 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-5 border-t bg-background/95 px-2 py-1 backdrop-blur md:hidden">
         <NavigationLinks
           items={mobileNavItems}
           activeId={activeId}

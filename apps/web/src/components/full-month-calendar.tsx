@@ -104,7 +104,7 @@ export function FullMonthCalendar({
                 {date.getDate()}
               </button>
               <div className="full-month-entries">
-                {dateEntries.slice(0, 4).map((entry) => {
+                {dateEntries.map((entry) => {
                   const allDay = isAllDayEvent(entry);
                   const time = formatEntryTime(entry);
                   return (
@@ -141,9 +141,6 @@ export function FullMonthCalendar({
                     </button>
                   );
                 })}
-                {dateEntries.length > 4 && (
-                  <span className="full-month-more">+{dateEntries.length - 4} more</span>
-                )}
               </div>
               {selectedEntry && dateEntries.some((entry) => entry.id === selectedEntry.id) && (
                 <section className="calendar-event-popover" aria-label="Entry details">

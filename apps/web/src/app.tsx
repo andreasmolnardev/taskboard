@@ -516,6 +516,7 @@ export function App() {
     setComposerOpen(true);
   };
   const bindings = {
+    onCreate: openCreateComposer,
     onExpandAddTask: (draft: { title: string; listId: string }) => {
       setEditingEntry(null);
       setInitialDate(null);
@@ -591,7 +592,7 @@ export function App() {
           {content}
         </div>
       </main>
-      {(activeTab === 'upcoming' || activeTab === 'calendar') && (
+      {activeTab === 'calendar' && (
         <button
           type="button"
           className="button button-primary floating-create-button"

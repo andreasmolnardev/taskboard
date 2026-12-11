@@ -35,9 +35,12 @@ describe('CalendarMonth', () => {
       entry('next-month', '2025-04-01'),
     );
 
-    const html = renderToStaticMarkup(<CalendarMonth year={2025} month={2} />);
+    const html = renderToStaticMarkup(
+      <CalendarMonth onOpenDay={() => undefined} year={2025} month={2} />,
+    );
 
     expect(html).toContain('March 2025');
+    expect(html).toContain('aria-label="Add event on March 7, 2025"');
     expect(html.match(/<i><\/i>/g)).toHaveLength(2);
   });
 
@@ -45,7 +48,12 @@ describe('CalendarMonth', () => {
     vi.stubGlobal('localStorage', { getItem: vi.fn(() => 'sunday') });
 
     const html = renderToStaticMarkup(
-      <CalendarMonth year={2025} month={2} onExpand={() => undefined} />,
+      <CalendarMonth
+        onOpenDay={() => undefined}
+        year={2025}
+        month={2}
+        onExpand={() => undefined}
+      />,
     );
 
     expect(html).toContain('aria-label="Open March 2025 in calendar"');

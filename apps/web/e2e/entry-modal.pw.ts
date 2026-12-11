@@ -54,6 +54,11 @@ test('entry modal renders as centered dialog on desktop and bottom sheet on mobi
   });
 
   await page.goto('/');
+  const filters = page.getByRole('group', { name: 'Filter upcoming' });
+  await filters.getByRole('button', { name: 'Events' }).click();
+  await expect(page.getByText('No upcoming events')).toBeVisible();
+  await page.getByRole('button', { name: 'Show all' }).click();
+  await expect(filters.getByRole('button', { name: 'All' })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'New entry', exact: true }).click();
   const modal = page.locator('.composer.create-modal');
   await expect(modal).toBeVisible();
@@ -65,8 +70,8 @@ test('entry modal renders as centered dialog on desktop and bottom sheet on mobi
     await page.getByRole('tab', { name: tabName }).click();
     if (tabName === 'Event') {
       const primaryFields = modal.locator('.event-primary-fields');
-      await expect(primaryFields.getByLabel('Calendar')).toBeVisible();
-      await expect(primaryFields.getByLabel('Calendar')).toHaveValue(calendar.id);
+      await expect(modal.getByRole('combobox', { name: 'Calendar' })).toBeVisible();
+      await expect(modal.getByRole('combobox', { name: 'Calendar' })).toHaveValue(calendar.id);
       await expect(primaryFields.getByLabel('Start', { exact: true })).toBeVisible();
       await expect(primaryFields.getByLabel('End', { exact: true })).toBeVisible();
     }

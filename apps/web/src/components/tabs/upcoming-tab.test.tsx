@@ -123,7 +123,13 @@ describe('UpcomingTab', () => {
     );
 
     const html = renderToStaticMarkup(
-      <UpcomingTab onEdit={() => undefined} onChanged={() => undefined} onOpenMonth={() => undefined} />,
+      <UpcomingTab
+        onCreate={() => undefined}
+        onOpenDay={() => undefined}
+        onEdit={() => undefined}
+        onChanged={() => undefined}
+        onOpenMonth={() => undefined}
+      />,
     );
 
     expect(html).toContain('Undated open task');
@@ -132,36 +138,46 @@ describe('UpcomingTab', () => {
     expect(html).not.toContain('Completed task');
   });
 
-  it('hides the events section and uses single-column layout when there are no upcoming events', () => {
+  it('hides the events section when there are no upcoming events', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
 
     entries.splice(0, entries.length, makeTask('t1', 'Only task'));
 
     const html = renderToStaticMarkup(
-      <UpcomingTab onEdit={() => undefined} onChanged={() => undefined} onOpenMonth={() => undefined} />,
+      <UpcomingTab
+        onCreate={() => undefined}
+        onOpenDay={() => undefined}
+        onEdit={() => undefined}
+        onChanged={() => undefined}
+        onOpenMonth={() => undefined}
+      />,
     );
 
     expect(html).toContain('aria-label="Upcoming tasks"');
     expect(html).not.toContain('aria-label="Upcoming events"');
     expect(html).not.toContain('No upcoming events.');
-    expect(html).toContain('upcoming-columns is-single');
   });
 
-  it('hides the tasks section and uses single-column layout when there are no upcoming tasks', () => {
+  it('hides the tasks section when there are no upcoming tasks', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
 
     entries.splice(0, entries.length, makeEvent('e1', 'Only event'));
 
     const html = renderToStaticMarkup(
-      <UpcomingTab onEdit={() => undefined} onChanged={() => undefined} onOpenMonth={() => undefined} />,
+      <UpcomingTab
+        onCreate={() => undefined}
+        onOpenDay={() => undefined}
+        onEdit={() => undefined}
+        onChanged={() => undefined}
+        onOpenMonth={() => undefined}
+      />,
     );
 
     expect(html).toContain('aria-label="Upcoming events"');
     expect(html).not.toContain('aria-label="Upcoming tasks"');
     expect(html).not.toContain('No upcoming tasks.');
-    expect(html).toContain('upcoming-columns is-single');
   });
 
   it('hides both sections when there are neither upcoming tasks nor events', () => {
@@ -171,26 +187,43 @@ describe('UpcomingTab', () => {
     entries.splice(0, entries.length);
 
     const html = renderToStaticMarkup(
-      <UpcomingTab onEdit={() => undefined} onChanged={() => undefined} onOpenMonth={() => undefined} />,
+      <UpcomingTab
+        onCreate={() => undefined}
+        onOpenDay={() => undefined}
+        onEdit={() => undefined}
+        onChanged={() => undefined}
+        onOpenMonth={() => undefined}
+      />,
     );
 
     expect(html).not.toContain('aria-label="Upcoming tasks"');
     expect(html).not.toContain('aria-label="Upcoming events"');
     expect(html).not.toContain('upcoming-columns');
+    expect(html).toContain('Nothing coming up');
+    expect(html).toContain('Create your first entry');
   });
 
-  it('shows both sections in two-column layout when both tasks and events exist', () => {
+  it('shows both sections with counts when both tasks and events exist', () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date('2026-12-06T12:00:00Z'));
 
     entries.splice(0, entries.length, makeTask('t1', 'Task one'), makeEvent('e1', 'Event one'));
 
     const html = renderToStaticMarkup(
-      <UpcomingTab onEdit={() => undefined} onChanged={() => undefined} onOpenMonth={() => undefined} />,
+      <UpcomingTab
+        onCreate={() => undefined}
+        onOpenDay={() => undefined}
+        onEdit={() => undefined}
+        onChanged={() => undefined}
+        onOpenMonth={() => undefined}
+      />,
     );
 
     expect(html).toContain('aria-label="Upcoming tasks"');
     expect(html).toContain('aria-label="Upcoming events"');
-    expect(html).not.toContain('is-single');
+    expect(html).toContain('Tomorrow');
+    expect(html).toContain('aria-label="Edit Task one"');
+    expect(html).toContain('aria-label="Edit Event one"');
+    expect(html.match(/<span>1<\/span>/g)).toHaveLength(2);
   });
 });

@@ -28,14 +28,14 @@ export function NavigationLinks({
             size={layout === 'rail' ? 'icon' : layout === 'topbar' ? 'sm' : 'default'}
             className={
               layout === 'bottom'
-                ? 'min-w-0 flex-1 flex-col gap-1 py-2 text-[10px]'
+                ? 'h-12 min-w-0 flex-1 flex-col gap-1 px-0 text-[11px]'
                 : layout === 'rail'
                   ? isActive
                     ? 'relative justify-center px-0 bg-[color-mix(in_srgb,var(--primary)_18%,transparent)] text-[var(--primary)] hover:bg-[color-mix(in_srgb,var(--primary)_24%,transparent)] hover:text-[var(--primary)] before:absolute before:-left-1.5 before:top-1/2 before:h-5 before:w-1 before:-translate-y-1/2 before:rounded-r-full before:bg-[var(--primary)]'
                     : 'justify-center px-0 text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
                   : horizontal
                     ? 'gap-2'
-                    : 'justify-start gap-3 font-medium'
+                    : 'h-11 justify-start gap-3 rounded-lg font-medium'
             }
             aria-current={isActive ? 'page' : undefined}
             aria-label={itemLabel}
@@ -43,7 +43,7 @@ export function NavigationLinks({
             onClick={() => onNavigate(id)}
           >
             <Icon className="size-4" />
-            <span className={layout === 'rail' || layout === 'bottom' ? 'sr-only' : ''}>
+            <span className={layout === 'rail' ? 'sr-only' : ''}>
               {itemLabel}
             </span>
           </Button>

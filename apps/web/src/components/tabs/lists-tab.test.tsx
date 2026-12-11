@@ -56,6 +56,7 @@ describe('ListsTab', () => {
     expect(errors).not.toHaveBeenCalled();
     errors.mockRestore();
     expect(html).toContain('Work tasks');
+    expect(html).toContain('Show every task</small></span><em>2</em>');
     expect(html).toContain('Things to do');
     expect(html).not.toContain('Work calendar');
     expect(html).not.toContain('Places to be');

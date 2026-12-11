@@ -80,8 +80,9 @@ export function ListsTab({
       setProjectView('list');
     }
   }, [selected]);
+  const taskCount = taskLists.reduce((total, list) => total + list.count, 0);
   const current: EntryContainer = taskLists.find((list) => list.id === selected) ?? {
-    id: '', name: taskLists.length ? 'All lists' : 'No lists yet', color: 'var(--muted)', count: entries.length,
+    id: '', name: taskLists.length ? 'All lists' : 'No lists yet', color: 'var(--muted)', count: taskCount,
     description: taskLists.length ? 'Tasks from every list' : 'Create a list to organize your entries', kind: 'list', archived: false,
   };
   const listEntries = entries.filter((entry) => selected ? entry.containerId === selected : taskLists.some((list) => list.id === entry.containerId));
@@ -146,7 +147,7 @@ export function ListsTab({
   const showCompleted = completedOpen || query.filters?.status === 'COMPLETED';
   const master = (
     <div className="list-picker" key="master">
-      {taskLists.length > 0 && <button className={`list-picker-item ${!selected ? 'active' : ''}`} onClick={() => setSelected('')}><i style={{ background: 'var(--primary)' }} /><span><strong>All lists</strong><small>Show every task</small></span><em>{entries.length}</em></button>}
+      {taskLists.length > 0 && <button className={`list-picker-item ${!selected ? 'active' : ''}`} onClick={() => setSelected('')}><i style={{ background: 'var(--primary)' }} /><span><strong>All lists</strong><small>Show every task</small></span><em>{taskCount}</em></button>}
       {taskLists.map((list) => (
         <button
           className={`list-picker-item ${selected === list.id ? 'active' : ''}`}

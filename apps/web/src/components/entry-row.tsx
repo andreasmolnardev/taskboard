@@ -71,11 +71,11 @@ export function EntryRow({
         )}
       </button>
       <div className="entry-copy">
+        <strong>{entry.title}</strong>
         <span className="upcoming-item-meta">
           <i style={{ background: entry.color }} />
           {meta.join(' · ')}
         </span>
-        <strong>{entry.title}</strong>
         <MarkdownContent value={entry.description} />
         {entry.type === 'task' && checklist.length > 0 && (
           <small className="checklist-progress">

@@ -5,9 +5,11 @@ export function CalendarMonth({
   year,
   month,
   onExpand,
+  onOpenDay,
 }: {
   year: number;
   month: number;
+  onOpenDay: (date: Date) => void;
   onExpand?: () => void;
 }) {
   const weekStart = getWeekStart() === 'monday' ? 1 : 0;
@@ -58,11 +60,21 @@ export function CalendarMonth({
         {Array.from({ length: days }, (_, index) => {
           const day = index + 1;
           const isToday = isCurrentMonth && day === today.getDate();
+          const date = new Date(year, month, day);
+          const label = `Add event on ${date.toLocaleDateString('en-US', { dateStyle: 'long' })}`;
           return (
-            <span className={`calendar-day ${isToday ? 'today' : ''}`} key={day}>
+            <button
+              type="button"
+              className={`calendar-day ${isToday ? 'today' : ''}`}
+              key={day}
+              title={label}
+              aria-label={label}
+              aria-current={isToday ? 'date' : undefined}
+              onClick={() => onOpenDay(date)}
+            >
               <span>{day}</span>
               {markedDays.has(day) && <i />}
-            </span>
+            </button>
           );
         })}
       </div>

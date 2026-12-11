@@ -5,9 +5,9 @@ Visual identity and UI conventions for `@taskboard/web`. See [docs/COLORS.md](do
 ## Aesthetic & Layout
 
 - **Tone**: Quiet, flat, high-contrast workspace surface with neutral panels and restrained semantic accents. Light and dark modes supported via `src/theme.ts`.
-- **Navigation Shell**: Docked floating icon rail on the left edge (desktop) and bottom bar (mobile) in `apps/web/src/components/sidebar.tsx`. Icons show hover titles; no expanded drawer.
+- **Navigation Shell**: Labeled sidebar on desktop and a labeled bottom bar on mobile. The shell is configured in `apps/web/src/application.tsx`.
 - **Primary Views**:
-  - **Upcoming (`/`)**: Filter popover, current + next month mini-calendars with dot indicators, container legend, date-grouped entry rows.
+  - **Upcoming (`/`)**: One-tap task and event filters, counts and due dates. The two mini-calendars sit alongside the agenda on desktop. On phones the current month follows the agenda. Selecting a date opens an event draft.
   - **Calendar (`/calendar`)**: Month and time-grid views with event popovers and container filtering.
   - **Lists (`/lists`)**: Two-column (`1fr 2fr`) layout — vertical list of lists/projects on the left, selected list's tasks on the right.
   - **People (`/people`)**: Address books and vCard contact list/detail view.

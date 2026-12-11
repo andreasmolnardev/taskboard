@@ -36,8 +36,8 @@ export function ApplicationShell({
 
   const rail = navigationStyle === 'rail';
   return (
-    <div className={`min-h-screen bg-background ${rail ? 'md:pl-16' : 'md:pl-64'}`}>
-      <aside className={`fixed left-0 top-1/2 z-30 hidden h-fit -translate-y-1/2 flex-col border border-l-0 border-[var(--border)] bg-[var(--sidebar)] shadow-sm md:flex ${rail ? 'w-14 items-center rounded-r-2xl px-1.5 py-2.5' : 'inset-y-0 w-64 rounded-none p-4'}`}>
+    <div className={`min-h-screen bg-background ${rail ? 'md:pl-16' : 'md:pl-52'}`}>
+      <aside className={`fixed left-0 z-5 hidden flex-col border-[var(--border)] bg-[var(--sidebar)] md:flex ${rail ? 'top-1/2 w-14 -translate-y-1/2 items-center rounded-r-2xl border border-l-0 px-1.5 py-2.5 shadow-sm' : 'inset-y-0 w-52 overflow-y-auto border-r px-4 py-6'}`}>
         <div className="mb-6 flex min-h-10 max-w-full items-center overflow-hidden font-semibold" aria-label="Application">{brand}</div>
         {nav}
         {account && <div className="mt-auto border-t pt-4">{account}</div>}
@@ -52,7 +52,7 @@ export function ApplicationShell({
           </details>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl p-4 sm:p-6">{children}</main>
+      <main className="mx-auto w-full max-w-7xl p-4 md:p-6 xl:p-10">{children}</main>
     </div>
   );
 }

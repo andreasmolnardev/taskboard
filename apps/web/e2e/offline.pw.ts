@@ -80,12 +80,12 @@ test('installed shell and queued task survive an offline reload and sync on reco
     .toBe(true);
   await expect.poll(() => changes.length).toBe(1);
   // Wait until the local snapshot has been loaded before cutting the connection.
-  await expect(page.getByText(/Last synced/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sync status: Synced successfully' })).toBeVisible();
   const peer = await context.newPage();
   peer.on('pageerror', (error) => pageErrors.push(error.message));
   await peer.goto('/lists');
   await context.setOffline(true);
-  await expect(page.getByRole('status').filter({ hasText: 'Offline' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sync status: Out of sync' })).toBeVisible();
   await page.getByRole('button', { name: 'New entry', exact: true }).click();
   await page.getByPlaceholder('What needs doing?').fill('Saved while offline');
   await page.getByRole('button', { name: 'Create task', exact: true }).click();
@@ -102,27 +102,33 @@ test('installed shell and queued task survive an offline reload and sync on reco
   expect(changes).toHaveLength(1);
   await context.setOffline(false);
   await expect.poll(() => changes.filter((change) => change.collection === 'todos').length).toBe(1);
-  await expect(page.getByText(/1 pending/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Sync status: Synced successfully' })).toBeVisible();
   expect((changes[1].record as Record<string, unknown>).title).toBe('Edited while offline');
-  await page.goto('/lists');
+  await page.getByRole('button', { name: 'Lists', exact: true }).click();
   await context.setOffline(true);
-  await page.getByRole('button', { name: 'Complete Edited while offline', exact: true }).click();
+  await page.getByRole('checkbox', { name: 'Complete Edited while offline', exact: true }).click();
+  await page.getByRole('button', { name: /^Completed/ }).click();
   await expect(
-    page.getByRole('button', { name: 'Reopen Edited while offline', exact: true }),
+    page.getByRole('checkbox', { name: 'Reopen Edited while offline', exact: true }),
   ).toBeVisible();
   await page.reload();
+  await page.getByRole('button', { name: 'Lists', exact: true }).click();
+  await page.getByRole('button', { name: /^Completed/ }).click();
   await expect(
-    page.getByRole('button', { name: 'Reopen Edited while offline', exact: true }),
+    page.getByRole('checkbox', { name: 'Reopen Edited while offline', exact: true }),
   ).toBeVisible();
   await context.setOffline(false);
   await expect.poll(() => changes.length).toBe(3);
   expect((changes[2].record as Record<string, unknown>).completed).toBe(true);
   await context.setOffline(true);
   page.once('dialog', (dialog) => void dialog.accept());
-  await page.getByRole('button', { name: 'Delete Edited while offline', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit Edited while offline', exact: true }).click();
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await expect(page.getByText('Edited while offline', { exact: true })).toHaveCount(0);
   await page.reload();
-  await expect(page.getByText('Edited while offline', { exact: true })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Lists', exact: true }).click();
+  await expect(page.getByText('No tasks match this view.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Completed/ })).toHaveCount(0);
   await context.setOffline(false);
   await expect.poll(() => changes.length).toBe(4);
   expect(changes[3].deleted).toBe(true);

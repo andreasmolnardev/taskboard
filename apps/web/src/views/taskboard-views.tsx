@@ -11,6 +11,7 @@ export type TaskboardViewBindings = {
   onChanged: () => void;
   onEdit: (entry: Entry) => void;
   onAddList: () => void;
+  onExpandAddTask?: (draft: { title: string; listId: string }) => void;
   onOpenMonth: (year: number, month: number) => void;
   onOpenDay: (date: Date) => void;
 };
@@ -51,8 +52,8 @@ export function CalendarView({ context }: { context: ViewContext }) {
 }
 
 export function ListsView() {
-  const { onChanged, onEdit, onAddList } = useBindings();
-  return <ListsTab onChanged={onChanged} onEdit={onEdit} onAdd={onAddList} />;
+  const { onChanged, onEdit, onAddList, onExpandAddTask } = useBindings();
+  return <ListsTab onChanged={onChanged} onEdit={onEdit} onAdd={onAddList} onExpandAddTask={onExpandAddTask} />;
 }
 
 export function PeopleView() {

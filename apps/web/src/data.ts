@@ -46,6 +46,35 @@ export type EntryContainer = {
 
 export const lists: EntryContainer[] = [];
 
+export function defaultListStorageKey(userId: string): string {
+  return `taskboard-default-list-${userId}`;
+}
+
+export function getDefaultListId(userId: string): string {
+  try {
+    return localStorage.getItem(defaultListStorageKey(userId)) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export function setDefaultListId(userId: string, listId: string): void {
+  try {
+    if (listId) localStorage.setItem(defaultListStorageKey(userId), listId);
+    else localStorage.removeItem(defaultListStorageKey(userId));
+  } catch {
+    // Storage may be unavailable.
+  }
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('taskboard-default-list-change'));
+}
+
+export function getActiveDefaultListId(userId: string, containers: EntryContainer[] = lists): string {
+  const id = getDefaultListId(userId);
+  return containers.some((container) => container.id === id && container.kind === 'list' && !container.archived)
+    ? id
+    : '';
+}
+
 export function getActiveContainers<T extends Pick<EntryContainer, 'archived'>>(
   containers: readonly T[],
 ): T[] {

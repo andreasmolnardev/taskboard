@@ -19,6 +19,8 @@ type Props = {
   color: string;
   editing?: Entry | null;
   initialDate?: string | null;
+  initialTitle?: string | null;
+  initialListId?: string | null;
   onTypeChange: (type: string) => void;
   onClose: () => void;
   onCreated: () => void;
@@ -269,12 +271,25 @@ export function CreateComposer({
   color,
   editing,
   initialDate,
+  initialTitle,
+  initialListId,
   onTypeChange,
   onClose,
   onCreated,
   onOpenTask,
 }: Props) {
-  const [form, setForm] = useState<Form>({});
+  const [form, setForm] = useState<Form>(() => {
+    if (!open || editing || type !== 'task') return {};
+    const validInitialListId = getActiveContainers(lists).some(
+      (item) => item.kind === 'list' && item.id === initialListId,
+    )
+      ? initialListId
+      : undefined;
+    return {
+      ...(initialTitle ? { title: initialTitle } : {}),
+      ...(validInitialListId ? { list: validInitialListId } : {}),
+    };
+  });
   const [closing, setClosing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [newListName, setNewListName] = useState('');
@@ -304,7 +319,7 @@ export function CreateComposer({
     const defaultStartLocal = !editing && initialDate ? `${initialDate}T00:00` : '';
     const defaultEndLocal = defaultStartLocal ? addOneHourLocal(defaultStartLocal) : '';
     setForm({
-      title: editing?.title ?? '',
+      title: editing?.title ?? (type === 'task' ? initialTitle ?? '' : ''),
       description: editing?.description ?? '',
       checklist: JSON.stringify(fields.checklist ?? []),
       ...(defaultStartLocal ? { start_local: defaultStartLocal, end_local: defaultEndLocal } : {}),
@@ -314,6 +329,7 @@ export function CreateComposer({
       list:
         fields.list ??
         (entryType === 'task' ? editing?.containerId : undefined) ??
+        (!editing && type === 'task' && getActiveContainers(lists).some((item) => item.kind === 'list' && item.id === initialListId) ? initialListId : undefined) ??
         defaultList?.id ??
         CREATE_NEW_LIST_VALUE,
       calendar:
@@ -337,7 +353,7 @@ export function CreateComposer({
         setReminderOffsets(records.map((item) => item.offsetMinutes));
       }).catch(() => set('error', 'Could not load reminders for this entry.'));
     }
-  }, [editing, initialDate, open]);
+  }, [editing, initialDate, initialTitle, initialListId, open]);
   if (!open && !closing) return null;
   const tabs = listOnly
     ? ['list', 'calendar']

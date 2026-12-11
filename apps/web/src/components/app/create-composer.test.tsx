@@ -173,4 +173,52 @@ describe('CreateComposer', () => {
       expect(html.match(/>Color</g)?.length).toBe(1);
     },
   );
+
+  it('pre-fills title and list when initialTitle and initialListId are provided', async () => {
+    const { lists } = await import('../../data');
+    const originalLists = [...lists];
+    lists.splice(
+      0,
+      lists.length,
+      {
+        id: 'list-1',
+        name: 'Tasks',
+        color: '#3b6ea8',
+        count: 0,
+        description: '',
+        kind: 'list',
+        archived: false,
+      },
+      {
+        id: 'list-2',
+        name: 'Groceries',
+        color: '#3b6ea8',
+        count: 0,
+        description: '',
+        kind: 'list',
+        archived: false,
+      },
+    );
+    try {
+      const html = renderToStaticMarkup(
+        <CreateComposer
+          open
+          listOnly={false}
+          taskEventOnly
+          type="task"
+          color="#3b6ea8"
+          initialTitle="Buy milk"
+          initialListId="list-2"
+          onTypeChange={vi.fn()}
+          onClose={vi.fn()}
+          onCreated={vi.fn()}
+        />,
+      );
+
+      expect(html).toContain('value="Buy milk"');
+      expect(html).toContain('<option value="list-2" selected="">Groceries</option>');
+    } finally {
+      lists.splice(0, lists.length, ...originalLists);
+    }
+  });
 });

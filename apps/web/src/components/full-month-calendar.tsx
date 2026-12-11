@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { MoreHorizontal, Square, X } from 'lucide-react';
 import { entries, formatDateKey, getWeekStart, type Entry } from '../data';
 import { useIsMobile } from '../hooks/use-mobile';
@@ -16,6 +16,13 @@ function formatEntryTime(entry: Entry) {
 
 function isAllDayEvent(entry: Entry) {
   return entry.type === 'event' && entry.fields?.all_day === true;
+}
+
+export function isOutsideEventPopover(
+  popover: Pick<HTMLElement, 'contains'> | null,
+  target: EventTarget | null,
+) {
+  return !popover || !target || !popover.contains(target as Node);
 }
 
 export function formatEntryRange(entry: Entry) {
@@ -43,6 +50,7 @@ export function FullMonthCalendar({
 }) {
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
   const isMobile = useIsMobile();
+  const popoverRef = useRef<HTMLElement | null>(null);
   const monthStart = new Date(year, month, 1);
   const weekStart = getWeekStart() === 'monday' ? 1 : 0;
   const firstDayOffset = (monthStart.getDay() - weekStart + 7) % 7;
@@ -59,6 +67,15 @@ export function FullMonthCalendar({
     setSelectedEntry(null);
     onEntryEdit?.(entry);
   };
+
+  useEffect(() => {
+    if (!selectedEntry) return;
+    const dismissOnOutsideClick = (event: PointerEvent) => {
+      if (isOutsideEventPopover(popoverRef.current, event.target)) setSelectedEntry(null);
+    };
+    document.addEventListener('pointerdown', dismissOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', dismissOnOutsideClick);
+  }, [selectedEntry]);
 
   return (
     <div className="full-month-calendar">
@@ -146,7 +163,11 @@ export function FullMonthCalendar({
                 )}
               </div>
               {selectedEntry && dateEntries.some((entry) => entry.id === selectedEntry.id) && (
-                <section className="calendar-event-popover" aria-label="Entry details">
+                <section
+                  ref={popoverRef}
+                  className="calendar-event-popover"
+                  aria-label="Entry details"
+                >
                   <button
                     type="button"
                     className="calendar-event-close"

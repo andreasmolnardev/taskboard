@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import type { Entry } from '../data';
-import { FullMonthCalendar } from './full-month-calendar';
+import { FullMonthCalendar, isOutsideEventPopover } from './full-month-calendar';
 
 const entry = (id: string, date: string, title: string, overrides: Partial<Entry> = {}): Entry => ({
   id,
@@ -19,6 +19,18 @@ const entry = (id: string, date: string, title: string, overrides: Partial<Entry
 describe('FullMonthCalendar', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('dismisses the event popover only for outside pointer targets', () => {
+    const inside = {} as Node;
+    const outside = {} as Node;
+    const popover = {
+      contains: (target: Node) => target === inside,
+    };
+
+    expect(isOutsideEventPopover(popover, inside)).toBe(false);
+    expect(isOutsideEventPopover(popover, outside)).toBe(true);
+    expect(isOutsideEventPopover(null, outside)).toBe(true);
   });
 
   it('shows entries only in the rendered six-week date range', () => {
